@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="guard">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="map">
-<main>
-<section class="band m-perp">
- <div class="wrap">
+<main class="page map">
+<section class="blk m-perp">
+ <div>
   <h1 style="color:var(--perp)">Where should three friends meet?</h1>
-  <p style="margin-top:14px;font-size:18px">One friend is at school, one at home, one at the mall. Which spot is the <b>same distance</b> from all three? Join the places into a triangle: the answer is the <b>circumcentre</b>, where the perpendicular bisectors meet. Drag the pins and rename them to your own places.</p>
+  <p class="lead" style="margin-top:var(--s2)">One friend is at school, one at home, one at the mall. Which spot is the <b>same distance</b> from all three? Join the places into a triangle: the answer is the <b>circumcentre</b>, where the perpendicular bisectors meet. Drag the pins and rename them to your own places.</p>
   <div class="mgrid">
     <div class="mapbox"><div class="fig"><svg id="map" aria-label="Map with three draggable places"></svg></div></div>
     <div class="mside" id="info"></div>
@@ -24,8 +24,8 @@
   <p class="small" style="margin-top:12px">Sample map, not a real city. One grid square of the map = 100 m.</p>
  </div>
 </section>
-<section class="band tint m-perp">
- <div class="wrap">
+<section class="blk m-perp">
+ <div>
   <h2>Think about it (criterion D)</h2>
   <div class="sum">
    <div><h3>What the model does</h3><p>It finds the point with equal straight-line distance to three places, using perpendicular bisectors.</p></div>
@@ -42,6 +42,7 @@
 <script src="js/nav.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/guard.js"></script>
 <script src="js/map.js"></script>
 </body>
 </html>

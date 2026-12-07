@@ -45,6 +45,7 @@
   function results() {
     const score = ans.filter(Boolean).length, prev = TL.store.get().testBest;
     if (prev == null || score > prev) TL.store.set('testBest', score);
+    if (TL.refreshNav) TL.refreshNav();
     const msg = score >= 11 ? 'Excellent. You really know your triangle centres.' : score >= 8 ? 'Good work. Look at the topics below with a lower bar.' : 'Keep going. Repeat the lessons with the lowest bars, then try again.';
     const tops = ['med', 'bis', 'alt', 'perp'].map(t => { const qs = Q.map((q, k) => [q, k]).filter(([q]) => q.t === t), ok = qs.filter(([, k]) => ans[k]).length; return `<div class="tp m-${t}"><a href="${TL.METHODS[t].page}">${TL.METHODS[t].name}</a><div class="meter"><i style="width:${ok / qs.length * 100}%"></i></div><b>${ok} / ${qs.length}</b></div>`; }).join('');
     box.innerHTML = `<div class="res"><div><span class="small">Your score</span><div class="grade">${score}<span style="font-size:.4em;color:var(--mute)"> / ${Q.length}</span></div><p style="margin-top:12px;font-size:18px">${msg}</p>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" class="lgpage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<title>Sign in · Triangle Centres Lab</title>
+<meta name="description" content="Sign in to Triangle Centres Lab: learn the four special lines of a triangle.">
+</head>
+<body data-page="login">
+<main class="lg">
+ <section class="lg-intro">
+  <p class="lg-logo"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path d="M3 21 23 21 9 3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="3" fill="var(--med)"/></svg>Triangle Centres Lab</p>
+  <h1>Every triangle hides four special points.</h1>
+  <p class="lg-lead">Learn medians, angle bisectors, altitudes and perpendicular bisectors: watch them, build them with ruler and compass, then test yourself.</p>
+  <div class="lg-art" id="lgart"></div>
+ </section>
+ <section class="lg-form" aria-label="Your account"><div id="acc"></div></section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/render.js"></script>
+<script src="js/nav.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/account.js"></script>
+</body>
+</html>

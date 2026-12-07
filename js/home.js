@@ -1,35 +1,36 @@
-/* home.js — start page: looping demo, route, lesson cards, comparison, Euler line. */
+/* home.js — home page: welcome, "continue where you stopped", lesson cards, and the "More" section
+   (comparison table + draggable Euler line). */
 (function () {
-  const G = TL.geo, R = TL.render, done = TL.store.get(), order = ['med', 'bis', 'alt', 'perp'];
+  const G = TL.geo, R = TL.render, CFG = window.TL_CONFIG || {}, order = ['med', 'bis', 'alt', 'perp'];
+  const done = TL.store.get(), lp = done.lp || {};
+  const pct = m => Math.round((done[m] ? Math.max(TL.lessonProgress(m), .25) : TL.lessonProgress(m)) * 100);
 
-  /* looping demo */
-  const svg = document.getElementById('demo'), chips = document.getElementById('chips');
-  chips.innerHTML = order.map(m => `<button class="chip m-${m}" type="button" data-m="${m}">${TL.METHODS[m].name}</button>`).join('');
-  const T = G.copy(G.PRESETS.acute); let cur = 0, timer = 0;
-  const layers = { med: ['mid0', 'line0', 'mid1', 'line1', 'mid2', 'line2', 'centre'], bis: ['arc0', 'line0', 'arc1', 'line1', 'arc2', 'line2', 'centre', 'circle'], alt: ['line0', 'line1', 'line2', 'centre'], perp: ['mid0', 'line0', 'mid1', 'line1', 'mid2', 'line2', 'centre', 'circle'] };
-  function play(i, auto) {
-    cur = i; const m = order[i];
-    R.scene(svg, T, { m, show: [], anim: layers[m], gap: .32 });
-    chips.querySelectorAll('.chip').forEach((c, j) => c.setAttribute('aria-pressed', j === i));
-    document.getElementById('demoCap').innerHTML = `<b>${TL.METHODS[m].centre} <i class="v">${TL.METHODS[m].pt}</i></b> · <a href="${TL.METHODS[m].page}">Open the lesson →</a>`;
-    clearTimeout(timer); if (auto !== false) timer = setTimeout(() => play((cur + 1) % 4), 5200);
+  /* welcome with the student's name */
+  const hi = () => { const n = (TL.auth && TL.auth.name && TL.auth.name()) || CFG.authorName || ''; document.getElementById('hi').textContent = n ? `Hi, ${n.split(' ')[0]}` : 'Hi!'; };
+  if (TL.auth) TL.auth.onChange(hi); else hi();
+
+  /* continue where you stopped: the first lesson that is not finished, at its first unfinished part */
+  const next = order.find(m => !done[m]);
+  const cont = document.getElementById('cont');
+  if (next) {
+    const p = lp[next] || {}, part = !(p.l >= 1) ? ['learn', 'Step-by-step lesson'] : !p.t ? ['try', 'Try it yourself'] : !p.r ? ['remember', 'Remember'] : ['check', 'Quick check'];
+    const started = pct(next) > 0;
+    cont.className = 'cont m-' + next;
+    cont.href = TL.METHODS[next].page + '#' + part[0];
+    cont.innerHTML = `<span class="ck">${started ? 'Continue where you stopped' : 'Start here'}</span><b>${TL.METHODS[next].name}</b><span class="mute">Lesson ${order.indexOf(next) + 1} of 4 · ${part[1]}</span>
+      <span class="pl" aria-hidden="true"><i style="width:${pct(next)}%"></i></span><span class="go">${started ? 'Continue' : 'Start'} →</span>`;
+  } else {
+    const built = order.every(m => (done.buildDone || {})[m]);
+    cont.href = built ? 'test.html' : 'build.html';
+    cont.innerHTML = `<span class="ck">All four lessons done</span><b>${built ? 'Test yourself' : 'Build it yourself'}</b><span class="mute">${built ? '12 picture questions' : 'Construct each family with ruler, compass and protractor'}</span><span class="go">Open →</span>`;
   }
-  chips.onclick = e => { const b = e.target.closest('[data-m]'); if (b) play(order.indexOf(b.dataset.m), false); };
-  const roDemo = new ResizeObserver(() => R.scene(svg, T, { m: order[cur], show: layers[order[cur]] })); roDemo.observe(svg);
-  requestAnimationFrame(() => play(0));
 
-  /* route + lesson cards */
-  const n = order.filter(m => done[m]).length;
-  document.getElementById('route').innerHTML = [
-    ['Learn', `4 step-by-step lessons · ${n} of 4 done`, 'medians.html', n === 4],
-    ['Try', 'Drag the triangle in each lesson and watch the numbers', 'medians.html#try', n === 4],
-    ['Use it', 'Find a fair meeting point on a city map', 'city-map.html', !!done.map],
-    ['Test', done.testBest != null ? `Best score: ${done.testBest} / 12` : '12 picture questions', 'test.html', done.testBest != null]
-  ].map((r, i) => `<a class="rt" href="${r[2]}"><span class="num">${r[3] ? '✓' : i + 1}</span><b>${r[0]}</b><span>${r[1]}</span></a>`).join('');
+  /* lesson cards */
   const PIC = { med: ['mid0', 'mid1', 'mid2', 'line0', 'line1', 'line2', 'centre'], bis: ['arc0', 'arc1', 'arc2', 'line0', 'line1', 'line2', 'centre', 'circle'], alt: ['line0', 'line1', 'line2', 'centre'], perp: ['line0', 'line1', 'line2', 'mid0', 'mid1', 'mid2', 'centre', 'circle'] };
   document.getElementById('cards').innerHTML = order.map((m, i) => `<a class="lc m-${m}" href="${TL.METHODS[m].page}">
     <div class="pic">${R.pic(G.SMALL.a, { m, show: PIC[m], label: TL.METHODS[m].name })}</div>
-    <div class="body"><span class="small">Lesson ${i + 1}${done[m] ? ' · ✓ done' : ''}</span><h3>${TL.METHODS[m].name}</h3><p>${TL.LESSONS[m].intro}</p><span class="meet">${TL.METHODS[m].centre} ${TL.METHODS[m].pt}</span></div></a>`).join('');
+    <div class="body"><span class="small">Lesson ${i + 1}${done[m] ? ' · ✓ done' : ''}</span><h3>${TL.METHODS[m].name}</h3><p>${TL.LESSONS[m].intro}</p>
+    <span class="pl" aria-hidden="true"><i style="width:${pct(m)}%"></i></span></div></a>`).join('');
 
   /* comparison table */
   const CMP = [['med', 'a vertex', 'ends at the midpoint of the opposite side', 'Centroid G', 'always inside', 'balance point; cuts medians 2 : 1'],
@@ -39,7 +40,7 @@
   const hd = ['Line', 'Starts at', 'Its rule', 'Meeting point', 'Where is the point?', 'Superpower'];
   document.getElementById('cmp').innerHTML = CMP.map(r => `<tr class="m-${r[0]}"><td data-l="${hd[0]}">${TL.METHODS[r[0]].name}</td>${r.slice(1).map((c, i) => `<td data-l="${hd[i + 1]}">${c}</td>`).join('')}</tr>`).join('');
 
-  /* Euler line, draggable */
+  /* Euler line, draggable (drawn when its <details> opens and the board gets a size) */
   const es = document.getElementById('euler'), ET = { T: G.copy(G.PRESETS.acute) }, EO = { ww: 20, wh: 12.6, drag: true };
   function drawE() {
     R.scene(es, ET.T, { ...EO, show: ['euler'] });
@@ -47,5 +48,5 @@
     document.getElementById('eulerNum').innerHTML = hg < .02 ? 'All centres are one point (equilateral).' : `<i class="v">HG</i> = ${hg.toFixed(2)} cm, <i class="v">GO</i> = ${go.toFixed(2)} cm → <b>HG = 2 · GO</b>`;
   }
   R.drag(es, () => ET.T, EO, drawE, .5);
-  const roE = new ResizeObserver(drawE); roE.observe(es);
+  new ResizeObserver(drawE).observe(es);
 })();

@@ -4,12 +4,16 @@
 (function () {
   const CFG = window.TL_CONFIG || {};
   const ready = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase && window.supabase.createClient);
-  const A = TL.auth = { ready, user: null, client: null, listeners: [] };
-  const link = () => document.querySelector('.tabsnav a[href="account.html"]');
+  // checked = the first session check has finished (js/guard.js waits for it)
+  const A = TL.auth = { ready, user: null, client: null, listeners: [], checked: !ready };
+  A.name = () => A.user ? (A.user.user_metadata && A.user.user_metadata.name) || A.user.email.split('@')[0] : '';
+  // avatar button and menu in the top bar (built by nav.js)
   const setLink = () => {
-    const a = link(); if (!a) return;
-    const name = A.user ? (A.user.user_metadata && A.user.user_metadata.name) || A.user.email.split('@')[0] : null;
-    a.querySelector('.acc').textContent = name ? name : 'Sign in';
+    const name = A.name();
+    document.querySelectorAll('[data-acc-initial]').forEach(e => { e.textContent = name ? name[0].toUpperCase() : '?'; });
+    document.querySelectorAll('[data-acc-name]').forEach(e => { e.textContent = name || (ready ? 'Not signed in' : 'Accounts are off'); });
+    document.querySelectorAll('[data-acc-mail]').forEach(e => { e.textContent = A.user ? A.user.email : ''; });
+    document.querySelectorAll('[data-signout]').forEach(e => { e.hidden = !A.user; });
   };
   A.onChange = fn => { A.listeners.push(fn); fn(A.user); };
   const emit = () => { setLink(); A.listeners.forEach(fn => fn(A.user)); };
@@ -21,6 +25,9 @@
   const merge = (a, b) => {
     const out = Object.assign({}, a, b);
     ['med', 'bis', 'alt', 'perp', 'map', 'build'].forEach(k => { out[k] = !!(a[k] || b[k]); if (!out[k]) delete out[k]; });
+    // lesson progress parts (learn / try / remember / check, 0..1): keep the bigger value
+    const lp = {}; [a.lp || {}, b.lp || {}].forEach(src => Object.entries(src).forEach(([m, o]) => { lp[m] = lp[m] || {}; Object.entries(o || {}).forEach(([k, v]) => { lp[m][k] = Math.max(lp[m][k] || 0, +v || 0); }); }));
+    if (Object.keys(lp).length) out.lp = lp; else delete out.lp;
     const t = [a.testBest, b.testBest].filter(v => typeof v === 'number');
     if (t.length) out.testBest = Math.max(...t); else delete out.testBest;
     // Build it: finished constructions (union) and best challenge score (max)
@@ -53,11 +60,12 @@
   A.signIn = (email, password) => A.client.auth.signInWithPassword({ email, password });
   A.signOut = () => A.client.auth.signOut();
   A.reset = email => A.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/account.html' });
+  A.updatePassword = password => A.client.auth.updateUser({ password });
   A.pull = pull;
 
-  A.client.auth.getSession().then(({ data }) => { A.user = data.session ? data.session.user : null; emit(); if (A.user) pull().then(emit); });
+  A.client.auth.getSession().then(({ data }) => { A.user = data.session ? data.session.user : null; A.checked = true; emit(); if (A.user) pull().then(emit); });
   A.client.auth.onAuthStateChange((ev, session) => {
-    const was = A.user && A.user.id; A.user = session ? session.user : null;
+    const was = A.user && A.user.id; A.user = session ? session.user : null; A.checked = true; A.lastEvent = ev;
     if (A.user && A.user.id !== was) pull().then(emit); else emit();
   });
 })();

@@ -1,5 +1,6 @@
 /* lesson.js — builds a lesson page from TL.LESSONS[method]:
-   1) step-by-step stage, 2) sandbox you can drag, 3) remember cards, 4) quick check. */
+   sub-tabs Learn (step-by-step stage) | Try (sandbox) | Remember (card slider) | Check (quick check).
+   The URL hash keeps the open sub-tab (#learn, #try, #remember, #check). Progress of each part is saved in lp[m]. */
 (function () {
   const G = TL.geo, R = TL.render, m = document.body.dataset.method, L = TL.LESSONS[m], M = TL.METHODS[m];
   const main = document.getElementById('lesson');
@@ -7,14 +8,18 @@
   const prev = idx > 0 ? TL.METHODS[order[idx - 1]] : null, next = idx < 3 ? TL.METHODS[order[idx + 1]] : null;
   const cm = n => n.toFixed(2), deg = n => n.toFixed(1) + '°';
 
-  main.className = 'm-' + m;
+  main.className = 'lesson m-' + m;
+  const PARTS = [['learn', 'Learn', 'l'], ['try', 'Try', 't'], ['remember', 'Remember', 'r'], ['check', 'Check', 'c']];
   main.innerHTML = `
-  <section class="stage">
+  <div class="lhead">
+    <div><p class="crumb">Lesson ${idx + 1} of 4</p><h1>${M.name}</h1></div>
+    <p class="lead">${L.intro}</p>
+  </div>
+  <div class="subtabs" role="tablist" aria-label="Parts of the lesson">${PARTS.map(([id, name]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="p-${id}" aria-selected="false" tabindex="-1">${name}<span class="pd" aria-hidden="true"></span></button>`).join('')}</div>
+  <section class="stage" id="p-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
     <div class="fig"><svg id="stage" aria-label="${M.name}: step by step drawing"></svg></div>
     <div class="card">
-      <div class="crumb"><span>Lesson ${idx + 1} of 4</span><span id="count"></span></div>
-      <h1>${M.name}</h1>
-      <p class="mute" style="margin:0">${L.intro}</p>
+      <div class="crumb"><span id="count"></span></div>
       <div class="prog" id="prog" role="group" aria-label="Steps">${L.steps.map((s, i) => `<button type="button" data-s="${i}" aria-label="Step ${i + 1}: ${R.esc(s.t)}">${i + 1}</button>`).join('')}</div>
       <h2 id="st"></h2>
       <div class="say" id="say" aria-live="polite"></div>
@@ -27,24 +32,80 @@
       <p class="keys">Keyboard: ← and → move between steps.</p>
     </div>
   </section>
-  <section class="band" id="try"><div class="wrap">
-    <h2>Try it yourself</h2>
-    <p class="mute">Drag <i class="v">A</i>, <i class="v">B</i> or <i class="v">C</i>. The lines move, and the numbers prove the rule is still true. One grid square = 1 cm.</p>
+  <section class="lpanel" id="p-try" role="tabpanel" aria-labelledby="tab-try" hidden>
+    <p class="lead">Drag <i class="v">A</i>, <i class="v">B</i> or <i class="v">C</i>. The lines move, and the numbers prove the rule is still true. One grid square = 1 cm.</p>
     <div class="try">
       <div class="board"><div class="fig"><svg id="sand" aria-label="Triangle you can drag"></svg></div>
         <div class="bar"><button class="btn" data-pre="acute" type="button">Acute</button><button class="btn" data-pre="right" type="button">Right</button><button class="btn" data-pre="obtuse" type="button">Obtuse</button><button class="btn" data-pre="equi" type="button">Equilateral</button></div></div>
       <aside class="proof" id="proof" aria-live="polite"></aside>
-    </div></div></section>
-  <section class="band tint" id="remember"><div class="wrap"><h2>Remember</h2><div class="sum">${L.sum.map(c => `<div><h3>${c[0]}</h3><p>${c[1]}</p></div>`).join('')}</div></div></section>
-  <section class="band" id="check"><div class="wrap">
-    <div class="next"><h2>Quick check</h2><b id="cscore">0 / ${L.check.length}</b></div>
+    </div>
+  </section>
+  <section class="lpanel" id="p-remember" role="tabpanel" aria-labelledby="tab-remember" hidden>
+    <div class="slider" role="region" aria-roledescription="carousel" aria-label="Remember cards">
+      <div class="track" id="track" tabindex="0">${L.sum.map((c, i) => `<div class="slide" role="group" aria-roledescription="card" aria-label="${i + 1} of ${L.sum.length}"><span class="sk">${i + 1} / ${L.sum.length}</span><h3>${c[0]}</h3><p>${c[1]}</p></div>`).join('')}</div>
+      <div class="sctrl"><button class="ibtn" type="button" id="sprev" aria-label="Previous card">←</button><div class="dots" id="dots">${L.sum.map((c, i) => `<button type="button" data-d="${i}" aria-label="Card ${i + 1}: ${R.esc(c[0])}"></button>`).join('')}</div><button class="ibtn" type="button" id="snext" aria-label="Next card">→</button></div>
+    </div>
+  </section>
+  <section class="lpanel" id="p-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+    <div class="next"><p class="lead" style="margin:0">Three quick questions. Pick an answer to see why.</p><b id="cscore">0 / ${L.check.length}</b></div>
     <div class="qgrid" id="cbox"></div>
-  </div></section>
-  <section class="band" style="padding-top:0"><div class="wrap next">
-    ${prev ? `<a class="btn" href="${prev.page}">← ${prev.name}</a>` : '<a class="btn" href="index.html">← Start</a>'}
+  </section>
+  <nav class="lnext" aria-label="More lessons">
+    ${prev ? `<a class="btn" href="${prev.page}">← ${prev.name}</a>` : '<a class="btn" href="index.html">← Home</a>'}
     <a class="btn" href="build.html#${m}">Build it yourself →</a>
     ${next ? `<a class="btn go" href="${next.page}">Next: ${next.name} →</a>` : '<a class="btn go" href="city-map.html">Next: City map →</a>'}
-  </div></section>`;
+  </nav>`;
+
+  /* ---------- progress of each part (saved as lp[m] = {l, t, r, c}, each 0..1) ---------- */
+  function saveLp(k, v) {
+    const d = TL.store.get(), lp = Object.assign({}, d.lp), o = Object.assign({}, lp[m]);
+    if ((o[k] || 0) >= v) return;
+    o[k] = Math.min(1, v); lp[m] = o; TL.store.set('lp', lp);
+    if (TL.refreshNav) TL.refreshNav();
+    markParts();
+  }
+  function markParts() { const o = (TL.store.get().lp || {})[m] || {}; PARTS.forEach(([id, , k]) => { document.getElementById('tab-' + id).classList.toggle('done', (o[k] || 0) >= 1); }); }
+
+  /* ---------- sub-tabs (URL hash keeps the open one) ---------- */
+  let part = 'learn';
+  function show(id, focus) {
+    if (!PARTS.some(p => p[0] === id)) id = 'learn';
+    part = id;
+    PARTS.forEach(([p]) => { const on = p === id, t = document.getElementById('tab-' + p); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; document.getElementById('p-' + p).hidden = !on; });
+    if (focus) document.getElementById('tab-' + id).focus();
+    if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+    if (id === 'remember') slideState();
+  }
+  const tabs = main.querySelector('.subtabs');
+  tabs.addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) show(b.id.slice(4)); });
+  tabs.addEventListener('keydown', e => {
+    const i = PARTS.findIndex(p => p[0] === part), n = PARTS.length;
+    const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (j >= 0) { e.preventDefault(); show(PARTS[j][0], true); }
+  });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+  /* ---------- remember slider (native scroll-snap) ---------- */
+  const track = document.getElementById('track'), slides = [...track.children];
+  const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const step0 = () => slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : track.clientWidth;
+  const curSlide = () => Math.round(track.scrollLeft / Math.max(1, step0()));
+  function slideState() {
+    if (!track.clientWidth) return;
+    const i = curSlide(), vis = Math.max(1, Math.round(track.clientWidth / step0())), end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    document.querySelectorAll('#dots button').forEach((b, k) => b.setAttribute('aria-current', k >= i && k < i + vis ? 'true' : 'false'));
+    document.getElementById('sprev').disabled = i <= 0; document.getElementById('snext').disabled = end;
+    saveLp('r', end ? 1 : (i + vis) / slides.length);
+  }
+  const goSlide = i => track.scrollTo({ left: Math.max(0, Math.min(slides.length - 1, i)) * step0(), behavior: smooth() });
+  document.getElementById('sprev').onclick = () => goSlide(curSlide() - 1);
+  document.getElementById('snext').onclick = () => goSlide(curSlide() + 1);
+  document.getElementById('dots').onclick = e => { const b = e.target.closest('[data-d]'); if (b) goSlide(+b.dataset.d); };
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); goSlide(curSlide() + (e.key === 'ArrowRight' ? 1 : -1)); } });
+  let st0 = 0; track.addEventListener('scroll', () => { clearTimeout(st0); st0 = setTimeout(slideState, 80); });
+  new ResizeObserver(slideState).observe(track);
+  show(location.hash.slice(1));
+  markParts();
 
   /* ---------- stage ---------- */
   const svg = document.getElementById('stage');
@@ -76,17 +137,17 @@
     document.getElementById('count').textContent = `Step ${step + 1} of ${L.steps.length}`;
     document.querySelectorAll('#prog button').forEach((b, i) => { b.classList.toggle('on', i === step); b.classList.toggle('seen', seen.has(i) && i !== step); b.setAttribute('aria-current', i === step ? 'step' : 'false'); });
     document.getElementById('back').disabled = step === 0;
-    document.getElementById('fwd').textContent = step === L.steps.length - 1 ? 'Try it yourself ↓' : 'Next →';
-    if (step === L.steps.length - 1) { TL.store.set(m, true); }
+    document.getElementById('fwd').textContent = step === L.steps.length - 1 ? 'Try it yourself →' : 'Next →';
+    saveLp('l', (Math.max(...seen) + 1) / L.steps.length);
+    if (step === L.steps.length - 1) { TL.store.set(m, true); if (TL.refreshNav) TL.refreshNav(); }
   }
-  function go(i) { if (i >= L.steps.length) { document.getElementById('try').scrollIntoView(); return; } step = Math.max(0, i); seen.add(step); draw(true); }
+  function go(i) { if (i >= L.steps.length) { show('try', true); return; } step = Math.max(0, i); seen.add(step); draw(true); }
   document.getElementById('fwd').onclick = () => go(step + 1);
   document.getElementById('back').onclick = () => go(step - 1);
   document.getElementById('again').onclick = () => draw(true);
   document.getElementById('prog').onclick = e => { const b = e.target.closest('[data-s]'); if (b) go(+b.dataset.s); };
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input,textarea')) return;
-    const r = svg.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    if (part !== 'learn' || (e.target.closest && e.target.closest('input,textarea,[role=tab],.track'))) return;
     if (e.key === 'ArrowRight') { go(step + 1); e.preventDefault(); }
     if (e.key === 'ArrowLeft' && step > 0) { go(step - 1); e.preventDefault(); }
   });
@@ -120,11 +181,11 @@
       <div class="kind"><b>${K.k[0].toUpperCase() + K.k.slice(1)} triangle</b> · ∠A ${deg(K.A[0])} · ∠B ${deg(K.A[1])} · ∠C ${deg(K.A[2])}<br>${pos}</div>
       <div class="rows">${rows.join('')}</div>`;
   }
-  R.drag(sand, () => box.T, SO, () => drawSand(false), .5);
-  document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { box.T = G.copy(G.PRESETS[b.dataset.pre]); drawSand(true); });
+  R.drag(sand, () => box.T, SO, () => { drawSand(false); saveLp('t', 1); }, .5);
+  document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { box.T = G.copy(G.PRESETS[b.dataset.pre]); drawSand(true); saveLp('t', 1); });
   const roSand = new ResizeObserver(() => drawSand(false)); roSand.observe(sand);
 
   /* ---------- quick check ---------- */
   const qs = L.check.map(q => ({ ...q, pic: R.pic(q.pic.T, { m, show: q.pic.show, label: q.q }) }));
-  TL.quiz.mount(document.getElementById('cbox'), qs, (s, n, t) => { document.getElementById('cscore').textContent = `${s} / ${t}`; });
+  TL.quiz.mount(document.getElementById('cbox'), qs, (s, n, t) => { document.getElementById('cscore').textContent = `${s} / ${t}`; saveLp('c', n / t); });
 })();

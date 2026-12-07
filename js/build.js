@@ -254,7 +254,7 @@
     }
     modes();
   }
-  function markTab() { const a = document.querySelector('.tabsnav a[href="build.html"]'); if (a && !a.querySelector('.done')) a.insertAdjacentHTML('beforeend', ' <span class="done" aria-label="done">✓</span>'); }
+  function markTab() { if (TL.refreshNav) TL.refreshNav(); }
 
   /* ---------- start, view ---------- */
   function fitView() {
@@ -478,7 +478,7 @@
   const icon = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
   const main = $('build');
-  main.innerHTML = `<section class="band bhero"><div class="wrap">
+  main.innerHTML = `<section class="bhero"><div>
     <div class="bhead"><div><h1>${U.title}</h1><p class="mute" style="margin:10px 0 0">${U.lead}</p></div><div class="chips" id="bmodes" role="group" aria-label="Construction"></div></div>
     <div class="bgrid">
       <div class="bbox">
@@ -666,7 +666,7 @@
   function load(mode) {
     stopBusy(); clearInterval(timer);
     st = fresh(mode); hover = null; down = null; dragV = -1; cache = null;
-    main.className = st.chal ? '' : 'm-' + mode;
+    main.className = 'page' + (st.chal ? '' : ' m-' + mode);
     modes(); opts(); panel(); draw();
   }
   const fromHash = () => { const h = location.hash.slice(1); return FAMS.includes(h) || h === 'chal' ? h : 'med'; };
