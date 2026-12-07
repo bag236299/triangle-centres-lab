@@ -20,9 +20,14 @@
   // ---- progress sync ----
   const merge = (a, b) => {
     const out = Object.assign({}, a, b);
-    ['med', 'bis', 'alt', 'perp', 'map'].forEach(k => { out[k] = !!(a[k] || b[k]); if (!out[k]) delete out[k]; });
+    ['med', 'bis', 'alt', 'perp', 'map', 'build'].forEach(k => { out[k] = !!(a[k] || b[k]); if (!out[k]) delete out[k]; });
     const t = [a.testBest, b.testBest].filter(v => typeof v === 'number');
     if (t.length) out.testBest = Math.max(...t); else delete out.testBest;
+    // Build it: finished constructions (union) and best challenge score (max)
+    const bd = Object.assign({}, a.buildDone, b.buildDone); ['med', 'bis', 'alt', 'perp'].forEach(k => { bd[k] = !!((a.buildDone || {})[k] || (b.buildDone || {})[k]); if (!bd[k]) delete bd[k]; });
+    if (Object.keys(bd).length) out.buildDone = bd; else delete out.buildDone;
+    const bb = [a.buildBest, b.buildBest].filter(v => typeof v === 'number');
+    if (bb.length) out.buildBest = Math.max(...bb); else delete out.buildBest;
     return out;
   };
   let timer = 0;

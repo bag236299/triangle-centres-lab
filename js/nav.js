@@ -12,6 +12,7 @@
     { id: 'bis', href: 'angle-bisectors.html', name: 'Angle bisectors', m: 'bis' },
     { id: 'alt', href: 'altitudes.html', name: 'Altitudes', m: 'alt' },
     { id: 'perp', href: 'perpendicular-bisectors.html', name: 'Perpendicular bisectors', m: 'perp' },
+    { id: 'build', href: 'build.html', name: 'Build it' },
     { id: 'map', href: 'city-map.html', name: 'City map' },
     { id: 'test', href: 'test.html', name: 'Test' },
     { id: 'account', href: 'account.html', name: '<span class="acc">Sign in</span>', cls: 'acct' }

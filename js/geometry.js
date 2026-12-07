@@ -81,7 +81,80 @@ window.TL = window.TL || {};
   };
   const copy = T => T.map(p => ({ x: p.x, y: p.y }));
 
-  TL.geo = { V, sub, add, mul, dot, len, dist, mid, unit, nrm, centres, ang, angle3, foot, bisFoot, kind, lineDist, pointIn, clip, PRESETS, SMALL, copy };
+  /* ---- helpers for the "Build it" board ----
+     A straight object is (a, b, kind): kind 'seg' = from a to b, 'ray' = from a through b, 'line' = both ways. */
+  const inRange = (t, kind, slack = 0) => kind === 'line' || (t >= -slack && (kind === 'ray' || t <= 1 + slack));
+  // closest point of a straight object to p, and its parameter t (a = 0, b = 1)
+  function straightNear(p, a, b, kind) {
+    const d = sub(b, a), L = dot(d, d);
+    if (L < 1e-12) return { q: a, t: 0 };
+    let t = dot(sub(p, a), d) / L;
+    if (kind === 'seg') t = Math.max(0, Math.min(1, t)); else if (kind === 'ray') t = Math.max(0, t);
+    return { q: add(a, mul(d, t)), t };
+  }
+  const straightDist = (p, a, b, kind) => dist(p, straightNear(p, a, b, kind).q);
+  // does the object reach far enough to contain the foot of p on its line? (slack in cm)
+  function spans(p, a, b, kind, slack = 0) {
+    const d = sub(b, a), L = len(d); if (L < 1e-9) return false;
+    return inRange(dot(sub(p, a), d) / (L * L), kind, slack / L);
+  }
+  // angle between two directions, read as lines: 0..90 degrees
+  const lineAngle = (u, v) => Math.acos(Math.min(1, Math.abs(dot(unit(u), unit(v))))) * 180 / Math.PI;
+  // crossing point of two straight objects, or null
+  function straightX(a1, b1, k1, a2, b2, k2) {
+    const d1 = sub(b1, a1), d2 = sub(b2, a2), den = d1.x * d2.y - d1.y * d2.x;
+    if (Math.abs(den) < 1e-9) return null;
+    const w = sub(a2, a1), t = (w.x * d2.y - w.y * d2.x) / den, u = (w.x * d1.y - w.y * d1.x) / den;
+    return inRange(t, k1, 1e-9) && inRange(u, k2, 1e-9) ? add(a1, mul(d1, t)) : null;
+  }
+  // crossing points of a circle (c, r) and a straight object
+  function circleLineX(c, r, a, b, kind) {
+    const d = sub(b, a), f0 = sub(a, c), A = dot(d, d), B = 2 * dot(f0, d), D = B * B - 4 * A * (dot(f0, f0) - r * r);
+    if (D < 0 || A < 1e-12) return [];
+    const s = Math.sqrt(D);
+    return [(-B - s) / (2 * A), (-B + s) / (2 * A)].filter(t => inRange(t, kind, 1e-9)).map(t => add(a, mul(d, t)));
+  }
+  // crossing points of two circles
+  function circleX(c1, r1, c2, r2) {
+    const d = dist(c1, c2);
+    if (d < 1e-9 || d > r1 + r2 + 1e-9 || d < Math.abs(r1 - r2) - 1e-9) return [];
+    const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+    const u = unit(sub(c2, c1)), m = add(c1, mul(u, a)), n = nrm(u);
+    return h < 1e-9 ? [m] : [add(m, mul(n, h)), sub(m, mul(n, h))];
+  }
+  // is the point p of a circle inside the arc that starts at angle a0 and turns by sw (radians, + or -)?
+  function onArc(c, p, a0, sw) {
+    let t = Math.atan2(p.y - c.y, p.x - c.x) - a0;
+    if (sw < 0) t = -t;
+    t = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    return t <= Math.abs(sw) + 1e-6 || t >= 2 * Math.PI - 1e-6;
+  }
+  // direction of the bisector of the angle at vertex i (points into the triangle)
+  const bisDir = (T, i) => unit(add(unit(sub(T[(i + 1) % 3], T[i])), unit(sub(T[(i + 2) % 3], T[i]))));
+  // random triangle of a given kind inside the 20 x 12.6 world, with all four centres near the board
+  function randomTri(want, rnd = Math.random) {
+    const R = (a, b) => a + rnd() * (b - a);
+    for (let n = 0; n < 4000; n++) {
+      let T;
+      if (want === 'right') {
+        const A = V(R(3, 17), R(2.5, 10)), th = R(0, 2 * Math.PI), u = V(Math.cos(th), Math.sin(th));
+        T = [A, add(A, mul(u, R(4.5, 9))), add(A, mul(nrm(u), R(4, 7.5)))];
+      } else T = [V(R(1.5, 18.5), R(1.5, 11.1)), V(R(1.5, 18.5), R(1.5, 11.1)), V(R(1.5, 18.5), R(1.5, 11.1))];
+      if (T.some(p => p.x < 1.2 || p.x > 18.8 || p.y < 1.2 || p.y > 11.4)) continue;
+      const K = kind(T), C = centres(T), mn = Math.min(...K.A), mx = Math.max(...K.A);
+      if (C.area < 16 || mn < 24) continue;
+      if (want === 'acute' && !(K.k === 'acute' && mx < 82)) continue;
+      if (want === 'right' && K.k !== 'right') continue;
+      if (want === 'obtuse' && !(K.k === 'obtuse' && mx > 98 && mx < 125)) continue;
+      if ([C.H, C.O].some(p => p.x < -4 || p.x > 24 || p.y < -4 || p.y > 16.6)) continue;
+      if (want === 'right') { const i = K.A.findIndex(a => Math.abs(a - 90) < 0.6); return [0, 1, 2].map(k => T[(i + k) % 3]); }
+      return T;
+    }
+    return copy(PRESETS[want === 'right' ? 'right' : want === 'obtuse' ? 'obtuse' : 'acute']);
+  }
+
+  TL.geo = { V, sub, add, mul, dot, len, dist, mid, unit, nrm, centres, ang, angle3, foot, bisFoot, kind, lineDist, pointIn, clip, PRESETS, SMALL, copy,
+    straightNear, straightDist, spans, lineAngle, straightX, circleLineX, circleX, onArc, bisDir, randomTri };
   TL.N = ['A', 'B', 'C'];
   TL.FT = ['A₁', 'B₁', 'C₁'];
   TL.METHODS = {

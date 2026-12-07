@@ -42,6 +42,7 @@
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap next">
     ${prev ? `<a class="btn" href="${prev.page}">← ${prev.name}</a>` : '<a class="btn" href="index.html">← Start</a>'}
+    <a class="btn" href="build.html#${m}">Build it yourself →</a>
     ${next ? `<a class="btn go" href="${next.page}">Next: ${next.name} →</a>` : '<a class="btn go" href="city-map.html">Next: City map →</a>'}
   </div></section>`;
 

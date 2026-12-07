@@ -180,5 +180,75 @@
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   }
 
-  TL.render = { sceneStr, scene, pic, fold, foldSpec, drag, esc };
+  /* ---------- "Build it" board ----------
+     Draws the student's own construction. Objects (world units, 1 unit = 1 cm):
+       point {p} · seg/ray/line {a, b, foot?, ra?, rb?} · circle {c, r} · arc {c, r, a0, sw}
+       mlen {a, b} (measured length) · mang {a, v, b} (measured angle)
+     o = { view:{x0,y0,ww,wh}, objs, ok:{id: family}, labels:{id: name}, fresh:[ids], freshAge (s), preview:[obj], ghost:[obj], fam,
+           hl:[obj], hlSide, snap:{p,k}, tag:{p,text}, drag } */
+  function board(svg, T, o) {
+    const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+    const v = o.view, s = Math.min(W / v.ww, H / v.wh), ox = (W - v.ww * s) / 2 - v.x0 * s, oy = (H - v.wh * s) / 2 - v.y0 * s;
+    const P = p => V(ox + p.x * s, oy + p.y * s), FAR = 400;
+    const C = G.centres(T), ok = o.ok || {}, labels = o.labels || {}, fresh = new Set(o.fresh || []);
+    const label = (p, t, c, size = 19) => `<text x="${f(p.x)}" y="${f(p.y)}" text-anchor="middle" font-size="${size}" font-family="'STIX Two Text',Georgia,serif" font-style="italic" font-weight="500" fill="var(--${c})">${t}</text>`;
+    const note = (p, t, c = 'ink') => `<text x="${f(p.x)}" y="${f(p.y)}" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--${c})">${t}</text>`;
+    const pathOf = (a, b) => { a = P(a); b = P(b); return `M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}`; };
+    const arcPath = (c, r, a0, sw, rpx) => { const cp = P(c), rr = rpx || r * s; let d = ''; const n = Math.max(8, Math.ceil(Math.abs(sw) * 18)); for (let t = 0; t <= n; t++) { const a = a0 + sw * t / n; d += (t ? 'L' : 'M') + f(cp.x + rr * Math.cos(a)) + ' ' + f(cp.y + rr * Math.sin(a)); } return d; };
+    const ends = ob => { const d = unit(sub(ob.b, ob.a)); return [ob.type === 'line' ? sub(ob.a, mul(d, FAR)) : ob.a, ob.type === 'seg' ? ob.b : add(ob.b, mul(d, FAR))]; };
+
+    // style: col = colour name, w = width, dash, op = opacity, cls
+    function shape(ob, st) {
+      const stroke = `stroke="var(--${st.col})" stroke-width="${st.w}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}${st.op ? ` opacity="${st.op}"` : ''}${st.cls ? ` class="${st.cls}" style="${st.sty || ''}"` : ''}`;
+      if (ob.type === 'point') { const q = P(ob.p); return `<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${st.r || 5}" fill="var(--${st.col})" stroke="var(--bg)" stroke-width="2"${st.op ? ` opacity="${st.op}"` : ''}${st.cls ? ` class="${st.cls}" style="${st.sty || ''}"` : ''}/>`; }
+      if (ob.type === 'seg' || ob.type === 'ray' || ob.type === 'line') {
+        const [a, b] = ends(ob); let g = `<path d="${pathOf(a, b)}" fill="none" stroke-linecap="round" ${stroke}/>`;
+        if (ob.foot && ob.ra) { // little square = 90° with the side it was drawn against
+          const F = P(ob.foot), u = unit(sub(P(ob.rb), P(ob.ra))), toward = dist(ob.a, ob.foot) > .05 ? ob.a : ob.b, w0 = unit(sub(P(toward), F)), k = 10;
+          const a1 = add(F, mul(u, k)), b1 = add(a1, mul(w0, k)), e1 = add(F, mul(w0, k));
+          g += `<path d="M${f(a1.x)} ${f(a1.y)}L${f(b1.x)} ${f(b1.y)}L${f(e1.x)} ${f(e1.y)}" fill="none" stroke="var(--${st.col})" stroke-width="1.6"${st.op ? ` opacity="${st.op}"` : ''}/>`;
+        }
+        return g;
+      }
+      if (ob.type === 'circle') return `<path d="${arcPath(ob.c, ob.r, 0, 2 * Math.PI)}Z" fill="none" ${stroke}/>` + (st.centre ? shape({ type: 'point', p: ob.c }, { col: st.col, r: 2.6, op: st.op }) : '');
+      if (ob.type === 'arc') return `<path d="${arcPath(ob.c, ob.r, ob.a0, ob.sw)}" fill="none" stroke-linecap="round" ${stroke}/>`;
+      if (ob.type === 'mlen') {
+        const a = P(ob.a), b = P(ob.b), m = mid(a, b), n = unit(nrm(sub(b, a)));
+        return `<path d="${pathOf(ob.a, ob.b)}" stroke="var(--mute)" stroke-width="1.4" stroke-dasharray="2 4"/>` + note(V(m.x + n.x * 14, m.y + n.y * 14 + 4), dist(ob.a, ob.b).toFixed(2) + ' cm', 'mute');
+      }
+      if (ob.type === 'mang') {
+        const vp = P(ob.v), a1 = Math.atan2(P(ob.a).y - vp.y, P(ob.a).x - vp.x); let sw = Math.atan2(P(ob.b).y - vp.y, P(ob.b).x - vp.x) - a1;
+        while (sw > Math.PI) sw -= 2 * Math.PI; while (sw < -Math.PI) sw += 2 * Math.PI;
+        const r = ob.rpx || 26, mA = a1 + sw / 2, deg = G.angle3(ob.a, ob.v, ob.b);
+        return (ob.rpx ? '' : `<path d="${pathOf(ob.v, ob.a)}M${f(vp.x)} ${f(vp.y)}L${f(P(ob.b).x)} ${f(P(ob.b).y)}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="2 4" fill="none"/>`) +
+          `<path d="${arcPath(ob.v, 0, a1, sw, r)}" fill="none" stroke="var(--${st.col === 'ink' ? 'mute' : st.col})" stroke-width="1.8"/>` +
+          note(V(vp.x + (r + 20) * Math.cos(mA), vp.y + (r + 20) * Math.sin(mA) + 4), deg.toFixed(1) + '°', st.col === 'ink' ? 'mute' : st.col);
+      }
+      return '';
+    }
+
+    let out = gridStr(W, H, s, ox, oy);
+    const tp = T.map(P);
+    out += `<path d="M${tp.map(p => f(p.x) + ' ' + f(p.y)).join('L')}Z" fill="var(--trif)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
+    if (o.hlSide != null) { const i = o.hlSide; out += `<path d="M${f(tp[(i + 1) % 3].x)} ${f(tp[(i + 1) % 3].y)}L${f(tp[(i + 2) % 3].x)} ${f(tp[(i + 2) % 3].y)}" stroke="var(--alt)" stroke-width="12" opacity=".28" stroke-linecap="round"/>`; }
+    (o.hl || []).forEach(ob => { out += shape(ob, { col: 'alt', w: 12, op: .28 }); });
+    (o.ghost || []).forEach(ob => { out += shape(ob, { col: o.fam || 'ink', w: 2.4, dash: '7 7', op: .75, r: 6, centre: true }); });
+    const objs = o.objs || [];
+    // lines and circles first, measurements next, points on top
+    const order = ob => ob.type === 'point' ? 2 : ob.type === 'mlen' || ob.type === 'mang' ? 1 : 0;
+    [0, 1, 2].forEach(layer => objs.filter(ob => order(ob) === layer).forEach(ob => {
+      const fam = ok[ob.id];
+      out += shape(ob, fam ? { col: fam, w: 3.2, r: 6, cls: fresh.has(ob.id) ? 'a-ok' : '', sty: `animation-delay:-${(o.freshAge || 0).toFixed(2)}s` } : { col: 'ink', w: 1.8, op: ob.type === 'point' ? 1 : .8, r: 4.5 });
+      if (ob.type === 'point' && labels[ob.id]) { const q = P(ob.p), u = unit(sub(q, P(C.G))); out += label(V(q.x + (u.x || .7) * 18 + 4, q.y + (u.y || -.7) * 18 + 6), labels[ob.id], fam || 'ink', 18); }
+    }));
+    (o.preview || []).forEach(ob => { out += shape(ob, { col: ob.col || 'mute', w: 1.8, dash: ob.type === 'point' ? '' : '6 5', r: 3.5 }); });
+    // vertices
+    out += tp.map((p, i) => { const u = unit(sub(p, P(C.G))); return `<g${o.drag ? ' style="cursor:grab"' : ''}><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${o.drag ? 9 : 4.5}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.6"/>${label(V(p.x + u.x * 22, p.y + u.y * 22 + 7), TL.N[i], 'ink', 22)}</g>`; }).join('');
+    if (o.snap) { const q = P(o.snap.p); out += `<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${o.snap.k === 'free' ? 3 : 11}" fill="none" stroke="var(--${o.snap.k === 'free' ? 'mute' : 'alt'})" stroke-width="2"${o.snap.k === 'free' ? '' : ' stroke-dasharray="4 3"'}/>`; }
+    if (o.tag) { const q = P(o.tag.p), right = q.x < W - 120; out += `<text x="${f(q.x + (right ? 18 : -18))}" y="${f(Math.max(18, q.y - 16))}" text-anchor="${right ? 'start' : 'end'}" font-size="14.5" font-weight="800" fill="var(--ink)">${esc(o.tag.text)}</text>`; }
+    svg._t = { s, ox, oy };
+    svg.innerHTML = out;
+  }
+
+  TL.render = { sceneStr, scene, pic, fold, foldSpec, drag, esc, board };
 })();
