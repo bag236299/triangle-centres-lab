@@ -13,14 +13,15 @@
     { id: 'alt', href: 'altitudes.html', name: 'Altitudes', m: 'alt' },
     { id: 'perp', href: 'perpendicular-bisectors.html', name: 'Perpendicular bisectors', m: 'perp' },
     { id: 'map', href: 'city-map.html', name: 'City map' },
-    { id: 'test', href: 'test.html', name: 'Test' }
+    { id: 'test', href: 'test.html', name: 'Test' },
+    { id: 'account', href: 'account.html', name: '<span class="acc">Sign in</span>', cls: 'acct' }
   ];
   TL.TABS = TABS;
   const page = document.body.dataset.page, done = TL.store.get();
   const head = document.createElement('header');
   head.className = 'top';
   head.innerHTML = `<a class="logo" href="index.html"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path d="M3 21 23 21 9 3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="3" fill="var(--med)"/></svg><span class="lt">${TL.render.esc(CFG.siteTitle || 'Triangle Lab')}</span></a>
-  <nav class="tabsnav" aria-label="Sections">${TABS.map(t => `<a href="${t.href}"${t.m ? ` class="m-${t.m}"` : ''}${t.id === page ? ' aria-current="page"' : ''}>${t.m ? '<span class="dot"></span>' : ''}${t.name}${done[t.id] || (t.id === 'test' && done.testBest != null) ? ' <span class="done" aria-label="done">✓</span>' : ''}</a>`).join('')}</nav>`;
+  <nav class="tabsnav" aria-label="Sections">${TABS.map(t => `<a href="${t.href}"${t.m ? ` class="m-${t.m}"` : t.cls ? ` class="${t.cls}"` : ''}${t.id === page ? ' aria-current="page"' : ''}>${t.m ? '<span class="dot"></span>' : ''}${t.name}${done[t.id] || (t.id === 'test' && done.testBest != null) ? ' <span class="done" aria-label="done">✓</span>' : ''}</a>`).join('')}</nav>`;
   document.body.prepend(head);
   const cur = head.querySelector('[aria-current]'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
 

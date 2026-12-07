@@ -6,6 +6,8 @@ window.TL_CONFIG = {
   "className": "Grade 7 · MYP 3",
   "schoolName": "",
   "teacherName": "",
+  "supabaseUrl": "",
+  "supabaseAnonKey": "",
   "mapPlaces": [
     "School",
     "Home",

@@ -1,0 +1,8 @@
+{
+  "buildCommand": "node scripts/build-config.mjs",
+  "outputDirectory": ".",
+  "installCommand": "echo no dependencies",
+  "headers": [
+    { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" } ] }
+  ]
+}
