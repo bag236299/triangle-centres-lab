@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Map · Triangle Lab</title>
+<meta name="description" content="Real-life use of perpendicular bisectors: a fair meeting point for three places.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="map">
+<main>
+<section class="band m-perp">
+ <div class="wrap">
+  <h1 style="color:var(--perp)">Where should three friends meet?</h1>
+  <p style="margin-top:14px;font-size:18px">One friend is at school, one at home, one at the mall. Which spot is the <b>same distance</b> from all three? Join the places into a triangle: the answer is the <b>circumcentre</b>, where the perpendicular bisectors meet. Drag the pins and rename them to your own places.</p>
+  <div class="mgrid">
+    <div class="mapbox"><div class="fig"><svg id="map" aria-label="Map with three draggable places"></svg></div></div>
+    <div class="mside" id="info"></div>
+  </div>
+  <p class="small" style="margin-top:12px">Sample map, not a real city. One grid square of the map = 100 m.</p>
+ </div>
+</section>
+<section class="band tint m-perp">
+ <div class="wrap">
+  <h2>Think about it (criterion D)</h2>
+  <div class="sum">
+   <div><h3>What the model does</h3><p>It finds the point with equal straight-line distance to three places, using perpendicular bisectors.</p></div>
+   <div><h3>Is the answer reasonable?</h3><p>Check: measure from the meeting point to each pin. All three distances should match.</p></div>
+   <div><h3>Limits</h3><p>People walk along streets, not in straight lines. The point can land in a river or a building, and it can be far away when the triangle is obtuse.</p></div>
+   <div><h3>Better idea?</h3><p>For an obtuse triangle, the middle of the longest side can be fairer: nobody walks further than half of that side.</p></div>
+  </div>
+ </div>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/render.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+# local settings (copy .env.example to .env)
+.env
+.env.local
+# build / temp
+dist/
+*.log
+.cache/
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+# keep shared VS Code settings, ignore personal ones
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

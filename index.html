@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triangle Centres Lab</title>
+<meta name="description" content="Learn medians, angle bisectors, altitudes and perpendicular bisectors step by step.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+<main>
+<section class="band hero">
+ <div class="wrap">
+  <div class="hhead">
+    <h1>Triangle Centres Lab</h1>
+    <div>
+      <p>Every triangle hides four families of special lines. In each family the three lines always meet at one point. Learn each one step by step, fold it, drag it, then test yourself.</p>
+      <div class="cta"><a class="btn go" href="medians.html">Start lesson 1 →</a><a class="btn" href="test.html">Take the test</a></div>
+    </div>
+  </div>
+  <div class="demo">
+    <div class="fig"><svg id="demo" aria-label="Animation of the four families of lines"></svg></div>
+    <div class="dbar"><div class="chips" id="chips" role="group" aria-label="Show a family"></div><span id="demoCap"></span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Your route</h2>
+  <div class="route" id="route"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Four lessons, one tab each</h2>
+  <p class="mute">Every lesson: a step-by-step drawing with paper folding, a triangle you can drag, a summary and a quick check.</p>
+  <div class="lcs" id="cards"></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>All four side by side</h2>
+  <p class="mute">The fastest way to stop mixing them up: where does the line start, and what rule does it follow?</p>
+  <div class="scroll"><table class="cmpt stack"><thead><tr><th>Line</th><th>Starts at</th><th>Its rule</th><th>Meeting point</th><th>Where is the point?</th><th>Superpower</th></tr></thead><tbody id="cmp"></tbody></table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap eul">
+  <div>
+    <h2>Bonus: the Euler line</h2>
+    <p style="margin-top:14px">Three centres always stand on one straight line: the orthocentre <i class="v">H</i>, the centroid <i class="v">G</i> and the circumcentre <i class="v">O</i>. And <i class="v">G</i> always cuts it so that <i class="v">HG</i> = 2 · <i class="v">GO</i>. The incentre <i class="v">I</i> is usually not on it.</p>
+    <p class="tip" id="eulerNum" style="max-width:none"></p>
+    <p class="small">Drag the vertices. Make it equilateral and all four centres merge.</p>
+  </div>
+  <div class="board"><div class="fig"><svg id="euler" aria-label="Euler line you can drag"></svg></div></div>
+ </div>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/render.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/lessons-data.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

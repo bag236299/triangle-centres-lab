@@ -1,0 +1,13 @@
+{
+  "name": "triangle-centres-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MYP 3 Maths summative: interactive site about medians, angle bisectors, altitudes and perpendicular bisectors.",
+  "scripts": {
+    "config": "node scripts/build-config.mjs",
+    "start": "npm run config && npx --yes serve . -l 5500",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
