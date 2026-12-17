@@ -40,5 +40,72 @@
     <circle cx="32.6" cy="8.9" r=".8" fill="var(--ink)"/>
   </g>`;
 
-  TL.orn = { shanyrak, horns, rule, camel };
+  const lock = (size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+
+  /* ---------- badges: small medals with an ornament rim (original drawings) ---------- */
+  const BADGE_ICON = {
+    med: '<path d="M3 18H21L9 5Z"/><path d="M11 13.7V23"/><circle cx="11" cy="13.7" r="2" fill="currentColor"/>',
+    bis: '<path d="M3 19Q3 10 12 7Q21 10 21 19Z"/><path d="M10 19v-5h4v5M12 7V4"/>',
+    alt: '<path d="M2 20L9 6L22 20"/><path d="M9 6V20" stroke-dasharray="2 2"/><path d="M9 17h2.6v3"/>',
+    perp: '<path d="M4 12L12 5L20 12M5 12h14M6 12v8h12v-8M12 12v3"/>',
+    euler: '<path d="M2 19L22 5"/><circle cx="6" cy="16.2" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="18" cy="7.8" r="2.2" fill="currentColor"/>',
+    nohints: '<path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/>'
+  };
+  const BADGE_TINT = { med: '#f0bd4c', bis: '#72d18a', alt: '#8bb8ff', perp: '#f27aa8', euler: '#fffaf0', nohints: '#f2b940' };
+  function medal(id, earned, size = 56) {
+    let rim = '';
+    if (earned) for (let k = 0; k < 8; k++) rim += `<path transform="rotate(${k * 45} 32 32)" d="${horns(32, 9.6, .38)}"/>`;
+    return `<svg class="medal${earned ? '' : ' off'}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      ${earned ? `<circle cx="32" cy="32" r="30.5" fill="#e0a72c" stroke="#8a5f12" stroke-width="1.5"/><g fill="none" stroke="#7a5410" stroke-width="1.2" stroke-linecap="round">${rim}</g><circle cx="32" cy="32" r="17.5" fill="#163a63" stroke="#fffaf0" stroke-width="1.5"/>`
+        : '<circle cx="32" cy="32" r="30" fill="var(--panel)" stroke="var(--edge)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="32" cy="32" r="17.5" fill="none" stroke="var(--edge)" stroke-width="1.5"/>'}
+      <g transform="translate(20 20)" fill="none" stroke="${earned ? BADGE_TINT[id] : 'var(--mute)'}" color="${earned ? BADGE_TINT[id] : 'var(--mute)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${earned ? '' : ' opacity=".55"'}>${BADGE_ICON[id]}</g>
+    </svg>`;
+  }
+
+  TL.orn = { shanyrak, horns, rule, camel, lock, medal };
+
+  /* ---------- the route: four stops and the Final Camp. Mission stories + reflection questions live here ---------- */
+  const ORDER = ['med', 'bis', 'alt', 'perp'];
+  TL.STOPS = {
+    med: { n: 1, title: 'Balance the Shanyrak', centre: 'centroid', pt: 'G',
+      problem: 'Find the balance point of a triangular felt piece.',
+      story: 'The shanyrak is the round crown at the top of a yurt. Before the masters sew a triangular felt piece for it, they test it: where can one pin hold it perfectly level? Medians lead you to that balance point, the <b>centroid</b>.',
+      mission: 'Draw medians on the felt piece and put the support pin at the balance point. If the pin is wrong, the felt tips over.',
+      reflect: ['A real felt piece is not perfectly flat and even. Would the pin still be at the centroid? Why or why not?', 'Name one more object at home or in the yurt where a balance point matters.'] },
+    bis: { n: 2, title: 'The Yurt Between Three Roads', centre: 'incentre', pt: 'I',
+      problem: 'Stand at the same distance from three roads (the sides).',
+      story: 'Three caravan roads cross the steppe and make a triangle. A family wants its yurt inside, at the <b>same distance from all three roads</b>, so that one round fence touches every road. Angle bisectors find that place: the <b>incentre</b>.',
+      mission: 'Bisect the corners between the roads, put the yurt where the bisectors meet, then draw a round fence that touches all three roads.',
+      reflect: ['Is the incentre a good place for a real yurt? What else would a family think about (water, wind, grass)?', 'Real roads are not perfectly straight lines. How does that change the answer?'] },
+    alt: { n: 3, title: 'Plumb Line from the Peak', centre: 'orthocentre', pt: 'H',
+      problem: 'Heights at 90°. On an obtuse mountain, H is outside.',
+      story: 'Surveyors want the height of a mountain ridge shaped like an <b>obtuse</b> triangle. A plumb line drops from the peak at exactly <b>90°</b>. All three altitudes meet at the <b>orthocentre</b>, and on this mountain it is not inside the rock at all!',
+      mission: 'Drop the plumb line from the peak, extend the slopes, draw the other two altitudes and find where the orthocentre H is.',
+      reflect: ['Why do surveyors measure the height of a mountain at 90° to the ground, and not along the slope?', 'Here the orthocentre H is outside the mountain. Does that point mean anything in real life? Explain.'] },
+    perp: { n: 4, title: 'The Well for Three Auls', centre: 'circumcentre', pt: 'O',
+      problem: 'Same distance to three villages (the vertices).',
+      story: 'Three auls (villages) will share one new well. To be fair, the well must be the <b>same distance from every aul</b>. Perpendicular bisectors find that spot: the <b>circumcentre</b>.',
+      mission: 'Build two perpendicular bisectors between the auls and drop the well. The map measures the distance to each aul and tells you if it is fair.',
+      reflect: ['Is the circumcentre always a fair place for the well? Think about an obtuse triangle of auls, a river or a hill.', 'People walk on paths, not in straight lines. What are the limits of this model?'] }
+  };
+  TL.CAMP = { title: 'Final Camp', story: 'Sit by the camp fire for 4 rounds of picture questions about all four families of lines.' };
+  TL.STOP_ORDER = ORDER;
+
+  TL.BADGES = [
+    { id: 'med', name: 'Shanyrak Balancer', how: 'Finish the mission at stop 1.' },
+    { id: 'bis', name: 'Road Keeper', how: 'Finish the mission at stop 2.' },
+    { id: 'alt', name: 'Peak Surveyor', how: 'Finish the mission at stop 3.' },
+    { id: 'perp', name: 'Well Finder', how: 'Finish the mission at stop 4.' },
+    { id: 'euler', name: 'Euler Line Explorer', how: 'In a Build it Challenge, draw one line through G, H and O.' },
+    { id: 'nohints', name: 'No Hints', how: 'Finish any mission without using a hint.' }
+  ];
+
+  // where is the student on the route? (d = TL.store.get())
+  TL.route = d => {
+    const done = ORDER.map(m => !!d[m]), missions = d.missions || {};
+    const open = ORDER.map((m, i) => i === 0 || done[i - 1]);
+    const camp = done.every(Boolean), cur = done.indexOf(false);
+    const badges = TL.BADGES.map(b => ({ ...b, earned: b.id === 'euler' ? !!d.euler : b.id === 'nohints' ? !!d.noHints : !!missions[b.id] }));
+    return { done, open, camp, cur: cur < 0 ? 4 : cur, missions, badges, nDone: done.filter(Boolean).length, nBadges: badges.filter(b => b.earned).length };
+  };
 })();

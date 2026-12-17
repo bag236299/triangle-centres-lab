@@ -40,6 +40,9 @@
   TL.TABS = TABS;
   const cur = TABS.find(t => t.id === page) || { name: '' };
   const isDone = (t, d) => !!(d[t.id] || (t.id === 'test' && d.testBest != null));
+  // a stop is locked until the stop before it is finished (the pages stay reachable; the map shows the way)
+  const isLocked = (t, d) => { const r = TL.route(d), i = TL.STOP_ORDER.indexOf(t.id); return t.id === 'test' ? !r.camp : i > 0 && !r.open[i]; };
+  const lockMark = '<span class="lock" aria-label="locked">' + TL.orn.lock(14) + '</span>';
   const barW = (t, d) => Math.round((isDone(t, d) ? Math.max(TL.lessonProgress(t.m), .25) : TL.lessonProgress(t.m)) * 100);
 
   // skip link + top bar
@@ -65,7 +68,7 @@
   const d0 = TL.store.get();
   const side = document.createElement('nav');
   side.className = 'side'; side.id = 'side'; side.setAttribute('aria-label', 'Sections');
-  const item = t => `<a class="sl${t.m ? ' m-' + t.m : ''}" href="${t.href}" title="${t.name}"${t.id === page ? ' aria-current="page"' : ''}>${t.m ? `<span class="dot" aria-hidden="true">${t.n}</span>` : icon(t.icon)}<span class="sn">${t.name}</span>${isDone(t, d0) ? '<span class="ok" aria-label="done">✓</span>' : ''}${t.m ? `<span class="pl" aria-hidden="true"><i style="width:${barW(t, d0)}%"></i></span>` : ''}</a>`;
+  const item = t => `<a class="sl${t.m ? ' m-' + t.m : ''}" href="${t.href}" title="${t.name}"${t.id === page ? ' aria-current="page"' : ''}>${t.m ? `<span class="dot" aria-hidden="true">${t.n}</span>` : icon(t.icon)}<span class="sn">${t.name}</span>${isDone(t, d0) ? '<span class="ok" aria-label="done">✓</span>' : isLocked(t, d0) ? lockMark : ''}${t.m ? `<span class="pl" aria-hidden="true"><i style="width:${barW(t, d0)}%"></i></span>` : ''}</a>`;
   side.innerHTML = '<div class="sbody">' + GROUPS.map((g, i) => `<div class="sg"${g.id ? ` role="group" aria-labelledby="sg${i}"` : ''}>${g.id ? `<p class="sgh" id="sg${i}">${g.id}</p>` : ''}${g.items.map(item).join('')}</div>`).join('') + '</div>' +
     '<div class="side-orn orn-band" aria-hidden="true"></div>' +
     `<button type="button" class="sl collapse" aria-expanded="true">${icon('side')}<span class="sn">Collapse</span></button>`;
@@ -121,6 +124,7 @@
     const d = TL.store.get();
     side.querySelectorAll('.sl[href]').forEach(a => {
       const t = TABS.find(x => x.href === a.getAttribute('href')); if (!t) return;
+      const lk = a.querySelector('.lock'); if (lk && !isLocked(t, d)) lk.remove();
       if (isDone(t, d) && !a.querySelector('.ok')) a.querySelector('.sn').insertAdjacentHTML('afterend', '<span class="ok" aria-label="done">✓</span>');
       const bar = a.querySelector('.pl i'); if (bar) bar.style.width = barW(t, d) + '%';
     });
