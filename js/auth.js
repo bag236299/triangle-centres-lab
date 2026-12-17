@@ -24,7 +24,7 @@
   // ---- progress sync ----
   const merge = (a, b) => {
     const out = Object.assign({}, a, b);
-    ['med', 'bis', 'alt', 'perp', 'map', 'build'].forEach(k => { out[k] = !!(a[k] || b[k]); if (!out[k]) delete out[k]; });
+    ['med', 'bis', 'alt', 'perp', 'map', 'build', 'euler', 'noHints'].forEach(k => { out[k] = !!(a[k] || b[k]); if (!out[k]) delete out[k]; });
     // lesson progress parts (learn / try / remember / check, 0..1): keep the bigger value
     const lp = {}; [a.lp || {}, b.lp || {}].forEach(src => Object.entries(src).forEach(([m, o]) => { lp[m] = lp[m] || {}; Object.entries(o || {}).forEach(([k, v]) => { lp[m][k] = Math.max(lp[m][k] || 0, +v || 0); }); }));
     if (Object.keys(lp).length) out.lp = lp; else delete out.lp;
@@ -33,6 +33,11 @@
     // Build it: finished constructions (union) and best challenge score (max)
     const bd = Object.assign({}, a.buildDone, b.buildDone); ['med', 'bis', 'alt', 'perp'].forEach(k => { bd[k] = !!((a.buildDone || {})[k] || (b.buildDone || {})[k]); if (!bd[k]) delete bd[k]; });
     if (Object.keys(bd).length) out.buildDone = bd; else delete out.buildDone;
+    // expedition: finished missions (union) and reflections (per stop, the newest answers win)
+    const ms = {}; ['med', 'bis', 'alt', 'perp'].forEach(k => { if ((a.missions || {})[k] || (b.missions || {})[k]) ms[k] = true; });
+    if (Object.keys(ms).length) out.missions = ms; else delete out.missions;
+    const rf = {}; [a.refl || {}, b.refl || {}].forEach(src => Object.entries(src).forEach(([m, o]) => { if (o && Array.isArray(o.a) && (!rf[m] || (+o.t || 0) > (+rf[m].t || 0))) rf[m] = o; }));
+    if (Object.keys(rf).length) out.refl = rf; else delete out.refl;
     const bb = [a.buildBest, b.buildBest].filter(v => typeof v === 'number');
     if (bb.length) out.buildBest = Math.max(...bb); else delete out.buildBest;
     return out;

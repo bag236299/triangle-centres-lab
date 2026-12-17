@@ -197,6 +197,36 @@
     const arcPath = (c, r, a0, sw, rpx) => { const cp = P(c), rr = rpx || r * s; let d = ''; const n = Math.max(8, Math.ceil(Math.abs(sw) * 18)); for (let t = 0; t <= n; t++) { const a = a0 + sw * t / n; d += (t ? 'L' : 'M') + f(cp.x + rr * Math.cos(a)) + ' ' + f(cp.y + rr * Math.sin(a)); } return d; };
     const ends = ob => { const d = unit(sub(ob.b, ob.a)); return [ob.type === 'line' ? sub(ob.a, mul(d, FAR)) : ob.a, ob.type === 'seg' ? ob.b : add(ob.b, mul(d, FAR))]; };
 
+    /* mission terrain (drawn under a faint grid). kind: felt | roads | mountain | auls */
+    function terrain(kind) {
+      let g = `<rect width="${W}" height="${H}" fill="var(--land)"/>`, seed = 5;
+      const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      for (let k = 0; k < 70; k++) { const q = P(V(v.x0 + rnd() * v.ww, v.y0 + rnd() * v.wh)); g += `<path d="M${f(q.x)} ${f(q.y)}l3-7M${f(q.x + 4)} ${f(q.y)}v-9M${f(q.x + 8)} ${f(q.y)}l-3-7" stroke="var(--grass)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>`; }
+      if (kind === 'roads') for (let i = 0; i < 3; i++) {
+        const a = T[(i + 1) % 3], b = T[(i + 2) % 3], d = unit(sub(b, a)), p1 = P(sub(a, mul(d, FAR))), p2 = P(add(b, mul(d, FAR)));
+        const ln = `M${f(p1.x)} ${f(p1.y)}L${f(p2.x)} ${f(p2.y)}`;
+        g += `<path d="${ln}" stroke="var(--steppe2)" stroke-width="${f(Math.max(18, .9 * s))}"/><path d="${ln}" stroke="var(--road)" stroke-width="${f(Math.max(14, .7 * s))}"/><path d="${ln}" stroke="var(--ochre)" stroke-width="1.4" stroke-dasharray="8 9" opacity=".7"/>`;
+      }
+      if (kind === 'mountain') {
+        const [A, B, Cc] = T, lerp = (p, q, t) => add(p, mul(sub(q, p), t)), poly = pts => pts.map(P).map(q => f(q.x) + ' ' + f(q.y)).join(' ');
+        g += `<polygon points="${poly(T)}" fill="var(--rock)"/><polygon points="${poly([Cc, B, lerp(A, B, .45)])}" fill="var(--rock2)" opacity=".7"/>`;
+        g += `<polygon points="${poly([Cc, lerp(Cc, A, .26), lerp(Cc, lerp(A, B, .4), .16), lerp(Cc, lerp(A, B, .55), .24), lerp(Cc, B, .2)])}" fill="var(--snow)"/>`;
+        const g1 = P(sub(A, mul(unit(sub(B, A)), FAR))), g2 = P(add(B, mul(unit(sub(B, A)), FAR)));
+        g += `<path d="M${f(g1.x)} ${f(g1.y)}L${f(g2.x)} ${f(g2.y)}" stroke="var(--camel-d)" stroke-width="2" opacity=".35"/>`;
+      }
+      if (kind === 'auls') T.forEach(p => {
+        const q = P(p), u = unit(sub(q, P(C.G))), y = add(q, mul(u, 34));
+        g += `<g transform="translate(${f(y.x)} ${f(y.y + 8)})"><path d="M-13 0V-7Q-13 -14 0 -17Q13 -14 13 -7V0Z" fill="var(--card)" stroke="var(--camel-d)" stroke-width="1.5"/><path d="M-13 -6H13" stroke="var(--perp)" stroke-width="2.2"/><path d="M-3 0V-5H3V0" fill="var(--perp)"/></g>`;
+      });
+      return g;
+    }
+    /* the felt piece of stop 1: tilts around the pin until the pin is at the balance point */
+    function feltStr(fe) {
+      const g = P(C.G), pin = fe.pin ? P(fe.pin) : g, rot = fe.ang ? ` transform="rotate(${fe.ang.toFixed(1)} ${f(pin.x)} ${f(pin.y)})"` : '';
+      const inner = tp.map(q => add(g, mul(sub(q, g), .9))), d = `M${inner.map(q => f(q.x) + ' ' + f(q.y)).join('L')}Z`;
+      return `<g class="felt${fe.ang ? ' tilt' : ''}"${rot}><path d="${tri}" fill="var(--felt)" fill-opacity="${fe.level ? .38 : .26}" stroke="var(--felt)" stroke-width="2" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--sun)" stroke-width="1.6" stroke-dasharray="5 5"/></g>`;
+    }
+
     // style: col = colour name, w = width, dash, op = opacity, cls
     function shape(ob, st) {
       const stroke = `stroke="var(--${st.col})" stroke-width="${st.w}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}${st.op ? ` opacity="${st.op}"` : ''}${st.cls ? ` class="${st.cls}" style="${st.sty || ''}"` : ''}`;
@@ -227,9 +257,10 @@
       return '';
     }
 
-    let out = gridStr(W, H, s, ox, oy);
-    const tp = T.map(P);
-    out += `<path d="M${tp.map(p => f(p.x) + ' ' + f(p.y)).join('L')}Z" fill="var(--trif)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
+    const tp = T.map(P), tri = `M${tp.map(p => f(p.x) + ' ' + f(p.y)).join('L')}Z`;
+    let out = o.terrain ? terrain(o.terrain) + `<g opacity=".45">${gridStr(W, H, s, ox, oy)}</g>` : gridStr(W, H, s, ox, oy);
+    if (o.felt) out += feltStr(o.felt);
+    out += `<path d="${tri}" fill="${o.felt || o.terrain === 'mountain' ? 'none' : 'var(--trif)'}" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
     if (o.hlSide != null) { const i = o.hlSide; out += `<path d="M${f(tp[(i + 1) % 3].x)} ${f(tp[(i + 1) % 3].y)}L${f(tp[(i + 2) % 3].x)} ${f(tp[(i + 2) % 3].y)}" stroke="var(--alt)" stroke-width="12" opacity=".28" stroke-linecap="round"/>`; }
     (o.hl || []).forEach(ob => { out += shape(ob, { col: 'alt', w: 12, op: .28 }); });
     (o.ghost || []).forEach(ob => { out += shape(ob, { col: o.fam || 'ink', w: 2.4, dash: '7 7', op: .75, r: 6, centre: true }); });

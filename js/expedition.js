@@ -100,6 +100,64 @@
     { id: 'nohints', name: 'No Hints', how: 'Finish any mission without using a hint.' }
   ];
 
+  /* ---------- sound: OFF by default, short soft tones made with Web Audio (no files) ---------- */
+  const SKEY = 'tl-sound';
+  let actx = null;
+  const TONES = { ok: [[660, 0, .12], [880, .09, .18]], bad: [[262, 0, .16], [220, .11, .2]], step: [[587, 0, .08]],
+    badge: [[523, 0, .14], [659, .11, .14], [784, .22, .14], [1047, .33, .34]], fire: [[392, 0, .22], [523, .14, .3]] };
+  TL.sound = {
+    on() { try { return localStorage.getItem(SKEY) === 'on'; } catch (e) { return false; } },
+    set(v) { try { localStorage.setItem(SKEY, v ? 'on' : 'off'); } catch (e) {} if (v) this.play('step'); },
+    play(kind) {
+      if (!this.on() || !TONES[kind]) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        TONES[kind].forEach(([hz, at, len]) => {
+          const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at;
+          o.type = kind === 'bad' ? 'triangle' : 'sine'; o.frequency.value = hz;
+          g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.1, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + len);
+          o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + len + .05);
+        });
+      } catch (e) { /* no audio: fine */ }
+    }
+  };
+
+  /* ---------- badges: award + a small toast ---------- */
+  function toast(b) {
+    let box = document.getElementById('toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.className = 'toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.append(box); }
+    const el = document.createElement('div'); el.className = 'toast';
+    el.innerHTML = `${medal(b.id, true, 44)}<div><b>Badge earned</b><span>${TL.render.esc(b.name)}</span></div>`;
+    box.append(el); setTimeout(() => el.remove(), 6000);
+  }
+  // kind: 'mission' (with m) | 'euler' | 'noHints'. Returns the badges that are new.
+  TL.award = (kind, m) => {
+    const before = TL.route(TL.store.get()).badges.filter(b => b.earned).map(b => b.id);
+    if (kind === 'mission') { const ms = Object.assign({}, TL.store.get().missions); ms[m] = true; TL.store.set('missions', ms); }
+    else TL.store.set(kind, true);
+    const fresh = TL.route(TL.store.get()).badges.filter(b => b.earned && !before.includes(b.id));
+    fresh.forEach(toast); if (fresh.length) TL.sound.play('badge');
+    if (TL.refreshNav) TL.refreshNav();
+    return fresh;
+  };
+
+  /* ---------- reflection box (criterion D): answers are saved in refl[m] = {a: [..], t} and synced ---------- */
+  TL.reflect = {
+    mount(el, m) {
+      const st = TL.STOPS[m], esc = TL.render.esc, cur = ((TL.store.get().refl || {})[m] || {}).a || [];
+      el.innerHTML = `<div class="refl orn-c m-${m}"><p class="crumb">Reflection · criterion D</p><h3>Is the answer reasonable? What are the limits?</h3>
+        ${st.reflect.map((q, i) => `<label for="rf-${m}-${i}">${i + 1}. ${esc(q)}</label><textarea id="rf-${m}-${i}" class="field" rows="3" maxlength="800">${esc(cur[i] || '')}</textarea>`).join('')}
+        <div class="bar0"><button class="btn go" type="button" data-save>Save to my journal</button><span class="rsaved small" role="status"></span></div></div>`;
+      el.querySelector('[data-save]').onclick = () => {
+        const a = [...el.querySelectorAll('textarea')].map(t => t.value.trim()), refl = Object.assign({}, TL.store.get().refl);
+        refl[m] = { a, t: Date.now() }; TL.store.set('refl', refl);
+        el.querySelector('.rsaved').textContent = TL.auth && TL.auth.user ? 'Saved to your journal and your account ✓' : 'Saved to your journal ✓';
+        TL.sound.play('ok');
+      };
+    }
+  };
+
   // where is the student on the route? (d = TL.store.get())
   TL.route = d => {
     const done = ORDER.map(m => !!d[m]), missions = d.missions || {};

@@ -50,6 +50,12 @@
       pointer: 'Move the pointer over the board to see numbers.',
       boardLabel: 'Drawing board with triangle ABC',
       toolbar: 'Drawing tools',
+      mission: n => `Mission · stop ${n}`,
+      backMap: '← Expedition map',
+      toStop: 'Back to the stop',
+      missionDone: 'Mission complete!',
+      reflectLead: 'Now think like an expedition leader. Your answers are saved in your journal (and your account) and collected on the <a href="reflections.html">My reflections</a> page.',
+      tol: 'Tolerance: 0.15 cm on the map.',
       keys: 'Keys: P point · R ruler · C compass · F fold · A protractor · S set square · M measure · E eraser · Ctrl+Z undo · Ctrl+Y redo · H hints · Esc cancel'
     },
 
@@ -180,11 +186,82 @@
         { t: 'Two altitudes', do: 'Draw at least two altitudes (90° to the opposite side).', check: { k: 'line', f: 'alt', is: [0, 1, 2], need: 2 }, ok: () => 'Two altitudes: each meets its side at 90°.', hint: ['A height from a vertex, at 90°.', '<b>Set square</b>: click a side, then the opposite vertex.'] },
         { t: 'Mark the orthocentre H', do: 'Put a point where the altitudes cross (it may be outside).', check: { k: 'pt', c: 'H', f: 'alt' }, ok: () => 'Orthocentre H: where the altitudes meet.', hint: ['Where the altitudes, or their extensions, cross.', '<b>Point</b> with the snap ring.'] },
         { t: 'Two perpendicular bisectors', do: 'Draw at least two perpendicular bisectors.', check: { k: 'line', f: 'perp', is: [0, 1, 2], need: 2 }, ok: () => 'Two perpendicular bisectors: through a midpoint at 90°.', hint: ['Through the middle of a side, at 90°.', '<b>Fold</b> for the midpoint, then <b>Set square</b> on that side.'] },
-        { t: 'Mark the circumcentre O', do: 'Put a point where the perpendicular bisectors cross.', check: { k: 'pt', c: 'O', f: 'perp' }, ok: () => 'Circumcentre O: the same distance from every vertex.', hint: ['Where the perpendicular bisectors cross.', '<b>Point</b> with the snap ring.'] }
+        { t: 'Mark the circumcentre O', do: 'Put a point where the perpendicular bisectors cross.', check: { k: 'pt', c: 'O', f: 'perp' }, ok: () => 'Circumcentre O: the same distance from every vertex.', hint: ['Where the perpendicular bisectors cross.', '<b>Point</b> with the snap ring.'] },
+        { t: 'Bonus: the Euler line', do: `Draw <b>one straight line</b> (Ruler → Line) through ${v('G')}, ${v('H')} and ${v('O')}. Can you?`, check: { k: 'euler' },
+          ok: n => `One line passes through all three! ${v('H')}, ${v('G')} and ${v('O')} lie on the <b>Euler line</b>, and ${v('HG')} = ${f2(n.hg)} cm = 2 · ${v('GO')} (${f2(n.go)} cm).`,
+          hint: ['G, H and O are always on one straight line (except in an equilateral triangle, where they are one point).', 'Use the <b>Ruler</b> in <b>Line</b> mode: click O, then click H. Look: does it pass through G?'] }
       ],
       why: `<p>You built all four centres on one triangle. Each one comes from a different rule: midpoints (${v('G')}), half angles (${v('I')}), 90° heights (${v('H')}) and points equally far from two vertices (${v('O')}).</p>
         <p>Look closely: ${v('H')}, ${v('G')} and ${v('O')} lie on one straight line, the <b>Euler line</b>, and ${v('HG')} = 2 · ${v('GO')}.</p>`,
       live: L => [['Pointer to A · B · C', `${f2(L.d[0])} · ${f2(L.d[1])} · ${f2(L.d[2])} cm`], ['Pointer to BC · CA · AB', `${f2(L.s[0])} · ${f2(L.s[1])} · ${f2(L.s[2])} cm`]]
+    },
+
+    /* missions: the Build it board with a story map. Stop names and stories: TL.STOPS (js/expedition.js).
+       preset = triangle in geometry.js, terrain = background drawn by TL.render.board, scale = what one grid square means */
+    missions: {
+      med: { preset: 'felt', terrain: 'felt', scale: 'One grid square = 10 cm of felt.',
+        tasks: [
+          { t: 'Find two balance lines', do: 'A median cuts the felt into two pieces with the same area. Draw <b>two medians</b>: each from a vertex to the midpoint of the opposite side.',
+            check: { k: 'line', f: 'med', is: [0, 1, 2], need: 2 }, ok: () => 'Two medians. Each one splits the felt into two halves of equal area, so the balance point must be on both of them.',
+            hint: ['Midpoint first, then join it to the opposite vertex.', '<b>Fold</b> a side to find its midpoint, then use the <b>Ruler</b> from the opposite vertex.'] },
+          { t: 'Put the support pin', do: 'Put one <b>Point</b> where you think the felt balances. If the pin is wrong, the felt tips over.',
+            check: { k: 'balance' }, ok: n => `Level! The pin is at the centroid ${v('G')}, ${f2(n.off)} cm from the exact balance point. The felt stays flat.`,
+            hint: ['The balance point lies on every median.', 'Put the <b>Point</b> where your two medians cross (wait for the snap ring).'] },
+          { t: 'Check the 2 : 1 rule', do: `${v('A₁')} is the midpoint of ${v('BC')}. Use ${b('Measure')}: ${v('A')} to ${v('G')}, then ${v('G')} to ${v('A₁')}. What is ${v('AG')} : ${v('GA₁')}?`,
+            input: 'ratio', check: { k: 'ratio' }, ok: n => `${v('AG')} = ${f2(n.ag)} cm and ${v('GA₁')} = ${f2(n.ga)} cm: ${f2(n.ag / n.ga)} : 1. The pin is always 2 parts from a corner and 1 part from the middle of the side.`,
+            hint: ['Measure both parts, then divide the long part by the short part.', 'Write the answer like <b>2:1</b>, <b>2/1</b> or <b>2</b>.'] }
+        ],
+        why: `<p>Each median cuts the felt into two pieces of <b>equal area</b>, so (for an even felt) each piece has the same weight. The balance point must lie on every median, so it is where they meet: the centroid ${v('G')}.</p>
+          <p>Masters really do find the balance of a flat piece by hanging it or resting it on a point. The model works best when the felt is flat and the same thickness everywhere.</p>` },
+      bis: { preset: 'roads', terrain: 'roads', scale: 'One grid square = 100 m.',
+        tasks: [
+          { t: 'Bisect two corners', do: 'Each corner between two roads is an angle. Draw <b>two angle bisectors</b>: lines from a vertex that cut its angle into two equal halves.',
+            check: { k: 'line', f: 'bis', is: [0, 1, 2], need: 2 }, ok: () => 'Two angle bisectors. Every point on a bisector is the same distance from the two roads of that corner.',
+            hint: ['Half of each angle.', '<b>Protractor</b>: click a vertex, aim at the dot, click. Do it at two corners.'] },
+          { t: 'Put the yurt', do: 'Put a <b>Point</b> where the bisectors cross. The yurt stands there.',
+            check: { k: 'pt', c: 'I', f: 'bis' }, ok: () => `The yurt stands at the incentre ${v('I')}: it is on two bisectors, so it is the same distance from all three roads.`,
+            hint: ['Look where the two green lines cross.', 'Use <b>Point</b> and wait for the snap ring on the crossing.'] },
+          { t: 'Build the round fence', do: `Use the <b>Compass</b> (Circle) with centre ${v('I')}. The fence must <b>touch</b> all three roads: not cross them and not miss them.`,
+            check: { k: 'touch' }, ok: n => `The fence touches every road (gaps ${n.g.map(x => f2(Math.abs(x))).join(' · ')} cm). Radius ${f2(n.r)} cm = <b>${Math.round(n.r * 100)} m</b>. This circle is the incircle.`,
+            hint: ['The radius is the distance from I to a road, measured at 90°.', 'Use the <b>Set square</b>: click a road, then I. Then the <b>Compass</b> from I to where that line meets the road.'] }
+        ],
+        why: `<p>Every point on the bisector of a corner is the <b>same distance</b> from its two roads. ${v('I')} is on two bisectors, so it is equally far from all three roads, and a circle around ${v('I')} touches each road once.</p>
+          <p>That is why the fence fits exactly. In real life the family would also look for water, shelter from the wind and good grass.</p>` },
+      alt: { preset: 'peak', terrain: 'mountain', scale: 'One grid square = 100 m. The ground is AB, the peak is C.',
+        tasks: [
+          { t: 'Drop the plumb line', do: `The peak is ${v('C')}. Draw the altitude from ${v('C')}: the line that meets the ground ${v('AB')} at <b>90°</b>.`,
+            check: { k: 'line', f: 'alt', is: [2] }, ok: n => `Your plumb line makes ${f1(n.ang)}° with the ground. The mountain is ${f2(n.len)} cm high on the map = <b>${Math.round(n.len * 100)} m</b>.`,
+            hint: ['A plumb line hangs straight down: 90° to the ground.', 'Use the <b>Set square</b>: click side AB, then click C.'] },
+          { t: 'Extend the slopes', do: 'The other two altitudes land outside the mountain. Make the slopes longer: <b>Ruler</b> in <b>Line</b> mode through two vertices.',
+            check: { k: 'ext' }, ok: n => n.none ? 'Nothing to extend: every altitude lands on a side.' : `Now the altitudes have somewhere to land: slope ${n.sides} made longer.`,
+            hint: ['An altitude must meet the opposite side, or that side made longer.', 'Use the <b>Ruler</b> in <b>Line</b> mode: click B, then C. Then click C, then A.'] },
+          { t: 'Altitudes from A and B', do: `From ${v('A')}, go at 90° to the line ${v('BC')}. From ${v('B')}, go at 90° to the line ${v('CA')}. You will leave the mountain.`,
+            check: { k: 'line', f: 'alt', is: [0, 1] }, ok: () => 'Each line meets its slope (made longer) at 90°. All three altitudes are drawn.',
+            hint: ['From A, aim at 90° to the long line through B and C.', '<b>Set square</b>: click line BC, then A. Then click line CA, then B.'] },
+          { t: 'Mark the orthocentre H', do: 'Where do the three altitudes (made longer) cross? Put a point there.',
+            check: { k: 'pt', c: 'H', f: 'alt' }, ok: () => `This is the orthocentre ${v('H')}: all three altitudes pass through it. It floats in the sky above the peak!`,
+            hint: ['If two lines do not cross yet, make them longer.', 'Drag the end of a segment with the <b>Ruler</b>, then use <b>Point</b> on the crossing.'] },
+          { t: 'Where is H?', do: `Look at your drawing. Where is ${v('H')}?`,
+            input: 'choice', opts: ['Inside the triangle', 'Outside the triangle', 'On a vertex'], check: { k: 'where' },
+            ok: () => 'Outside: the angle at the peak is obtuse, so two altitudes fall outside the mountain and they meet outside.',
+            hint: ['Is the angle at the peak bigger than 90°?', 'Look at the point H you marked and the edges of the mountain.'] }
+        ],
+        why: `<p>Height is always measured at <b>90°</b> to the ground: the shortest way from the peak to the ground line. That is what a plumb line shows.</p>
+          <p>The angle at the peak is <b>obtuse</b>, so the altitudes from ${v('A')} and ${v('B')} fall outside, and the orthocentre ${v('H')} lies outside the mountain. ${v('H')} is a meeting point of lines, not a place you can stand on.</p>` },
+      perp: { preset: 'auls', terrain: 'auls', scale: 'One grid square = 1 km.',
+        tasks: [
+          { t: 'Two fair lines', do: 'Every point on the perpendicular bisector of a side is equally far from the two auls at its ends. Build <b>two perpendicular bisectors</b>.',
+            check: { k: 'line', f: 'perp', is: [0, 1, 2], need: 2 }, ok: () => 'Two perpendicular bisectors: each is a line of points equally far from two auls.',
+            hint: ['Compass arcs from both ends of a side with the same opening; join the two crossings.', 'Or <b>Fold</b> a side for its midpoint, then the <b>Set square</b> on that side through the midpoint.'] },
+          { t: 'Drop the well', do: 'Put a <b>Point</b> for the well. The map measures the distance from each aul. Fair means the three distances differ by at most 0.15 cm on the map (150 m).',
+            check: { k: 'fair' }, ok: n => `Fair! ${n.d.map((x, i) => `${TL.N[i]}: ${f2(x)} km`).join(' · ')}. The well is at the circumcentre ${v('O')}.`,
+            hint: ['The fair spot is on both of your lines.', 'Put the <b>Point</b> where your two magenta lines cross.'] },
+          { t: 'One circle for all three', do: `Draw a <b>Compass</b> circle with centre at the well, through aul ${v('A')}. Does it pass through all three auls?`,
+            check: { k: 'circle', c: 'O', f: 'perp' }, ok: n => `One circle passes through all three auls: each aul is ${f2(n.r)} km from the well. This is the circumcircle.`,
+            hint: ['The radius is the distance from the well to any aul.', '<b>Compass</b> (Circle): click the well, then click A.'] }
+        ],
+        why: `<p>Every point on the perpendicular bisector of a side is the <b>same distance</b> from its two ends. The well is on two of these lines, so it is equally far from all three auls: it is the circumcentre ${v('O')}.</p>
+          <p>Limits: people walk on paths, not straight lines, and the spot could be in a river. If the auls make an obtuse triangle, ${v('O')} is outside and far from everybody.</p>` }
     },
 
     // messages when a step is not right yet: they say what is off, never the answer
@@ -218,6 +295,12 @@
       foldSide: 'Click on one of the sides to fold it.',
       setsqRef: 'Click a side or a drawn line first.',
       short: 'Too short: click two different points.',
+      tilt: (d, side) => `The felt tips over to the ${side}: your pin is ${f2(d)} cm from the balance point. Try again on the medians.`,
+      touchIn: 'The fence must stand inside the triangle of roads. Put the compass point inside.',
+      touch: rows => `Not yet: ${rows.join(' · ')}. All three must touch (within 0.15 cm).`,
+      touchRow: (s, g) => Math.abs(g) <= 0.15 ? `road ${v(s)} touches ✓` : g > 0 ? `misses road ${v(s)} by ${f2(g)} cm` : `crosses road ${v(s)} by ${f2(-g)} cm`,
+      fairOff: (d, sp) => `Not fair yet: ${d.map((x, i) => `${TL.N[i]} ${f2(x)} km`).join(' · ')}. The difference is ${f2(sp)} km. Move closer to where your lines cross.`,
+      eulerOff: (g, h, o) => `Your line passes ${f2(h)} cm from ${v('H')}, ${f2(g)} cm from ${v('G')} and ${f2(o)} cm from ${v('O')}. It must go through all three.`,
       oneMore: n => `✓ That one is right. ${n} more to go.`
     }
   };

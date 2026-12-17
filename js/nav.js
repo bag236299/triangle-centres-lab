@@ -22,7 +22,10 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     side: '<path d="M15 6l-6 6 6 6"/>',
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.2 7-5.2s5.8 1.6 7 5.2"/>',
-    out: '<path d="M14 5h4v14h-4M10 8l-4 4 4 4M6 12h9"/>'
+    out: '<path d="M14 5h4v14h-4M10 8l-4 4 4 4M6 12h9"/>',
+    book: '<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/>',
+    sound: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'
   };
   const icon = k => `<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   // the sidebar is the expedition "Route": four stops, then the Final Camp (the test)
@@ -34,7 +37,8 @@
       { id: 'alt', href: 'altitudes.html', name: 'Altitudes', m: 'alt', n: 3 },
       { id: 'perp', href: 'perpendicular-bisectors.html', name: 'Perpendicular bisectors', m: 'perp', n: 4 },
       { id: 'test', href: 'test.html', name: 'Final Camp', icon: 'fire' }] },
-    { id: 'Practise', items: [{ id: 'build', href: 'build.html', name: 'Build it', icon: 'build' }, { id: 'map', href: 'city-map.html', name: 'City map', icon: 'map' }] }
+    { id: 'Practise', items: [{ id: 'build', href: 'build.html', name: 'Build it', icon: 'build' }, { id: 'map', href: 'city-map.html', name: 'City map', icon: 'map' }] },
+    { id: 'Journal', items: [{ id: 'reflections', href: 'reflections.html', name: 'My reflections', icon: 'book' }] }
   ];
   const TABS = GROUPS.flatMap(g => g.items).concat([{ id: 'account', href: 'account.html', name: 'Profile' }]);
   TL.TABS = TABS;
@@ -55,6 +59,7 @@
     <span class="ptitle"${cur.m ? ` style="--c:var(--${cur.m})"` : ''}>${esc(cur.name)}</span>
     <span class="offpill" data-acc-off hidden>Accounts are off in this copy</span>
     <div class="accm">
+      <button type="button" class="ibtn snd" aria-pressed="false" aria-label="Sound effects" title="Sound effects (off by default)">${icon('mute')}</button>
       <button type="button" class="avatar" aria-haspopup="true" aria-expanded="false" aria-controls="accmenu" aria-label="Account menu"><span data-acc-initial>?</span></button>
       <div class="menu" id="accmenu" hidden>
         <div class="mhead"><b data-acc-name></b><span data-acc-mail></span></div>
@@ -111,6 +116,12 @@
     if (!menu.hidden) { accMenu(false); av.focus(); }
     else if (side.classList.contains('open')) drawer(false);
   });
+
+  // sound toggle (off by default; saved in this browser)
+  const snd = head.querySelector('.snd');
+  const sndState = () => { const on = TL.sound.on(); snd.setAttribute('aria-pressed', on); snd.innerHTML = icon(on ? 'sound' : 'mute'); };
+  snd.onclick = () => { TL.sound.set(!TL.sound.on()); sndState(); };
+  sndState();
 
   // footer
   const foot = document.createElement('footer');

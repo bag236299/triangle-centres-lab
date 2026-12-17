@@ -19,17 +19,18 @@
   let st = null, hover = null, raw = null, down = null, dragV = -1, busy = null, timer = 0, cache = null;
 
   /* ---------- state ---------- */
-  function fresh(mode) {
-    const chal = mode === 'chal', old = st || {};
+  // key: 'med' | 'bis' | 'alt' | 'perp' | 'chal' | 'mis-med' ... (missions: the expedition stops on a story map)
+  function fresh(key) {
+    const mis = key.startsWith('mis-'), mode = mis ? key.slice(4) : key, chal = mode === 'chal', old = st || {};
     return {
-      mode, chal, T: chal ? G.randomTri(['acute', 'right', 'obtuse'][Math.floor(Math.random() * 3)]) : G.copy(G.PRESETS[D.methods[mode].preset]),
+      key, mis, mode, chal, pin: null, T: chal ? G.randomTri(['acute', 'right', 'obtuse'][Math.floor(Math.random() * 3)]) : G.copy(G.PRESETS[(mis ? D.missions : D.methods)[mode].preset]),
       started: false, view: { ...DEF }, objs: [], undo: [], redo: [], nextId: 1, ver: 0,
       tool: old.tool || 'point', rmode: old.rmode || 'seg', cmode: old.cmode || 'circle', keep: !!old.keep, opening: null,
       pend: null, hints: old.hints !== false, hintLv: [], hintsUsed: 0, answers: {}, draft: '', ev: null, msg: null,
       fresh: [], freshT: 0, finished: false, t0: 0, t1: 0
     };
   }
-  const tasks = () => st.chal ? D.challenge.tasks : D.methods[st.mode].tasks;
+  const tasks = () => st.chal ? D.challenge.tasks : st.mis ? D.missions[st.mode].tasks : D.methods[st.mode].tasks;
   const famOf = tk => tk.check.f || (tk.check.c && CEN[tk.check.c]) || (st.chal ? 'ink' : st.mode);
   const famNow = () => { const list = tasks(), k = st.ev ? st.ev.cur : 0; return list[k] ? famOf(list[k]) : (st.chal ? 'ink' : st.mode); };
 
@@ -193,6 +194,38 @@
     where: {
       test: (k, c, ti) => st.answers[ti] ? { ok: true, n: { k: ['acute', 'obtuse', 'right'][whereIdx()] } } : { ok: false },
       ghost: (k, c) => [{ type: 'point', p: c.C.H }]
+    },
+    /* ---- missions ---- */
+    // stop 1: the support pin must be at the centroid (the felt tilts toward G otherwise)
+    balance: {
+      test(k, c) { const p = c.pts.find(o => dist(o.p, c.C.G) <= TOL); return p ? { ok: true, ids: [p.id], labels: { [p.id]: 'G' }, n: { off: dist(p.p, c.C.G) } } : { ok: false }; },
+      diag(k, c, o) { if (o.type !== 'point') return null; const d = sub(c.C.G, o.p); return D.msg.tilt(G.len(d), d.x >= 0 ? 'right' : 'left'); },
+      ghost: (k, c) => [{ type: 'point', p: c.C.G }]
+    },
+    // stop 2: a circle with its centre inside that touches all three roads (side lines): gap = distance to the line − radius
+    touch: {
+      gaps: (o, c) => [0, 1, 2].map(i => G.lineDist(o.c, ...sideOf(c.T, i)) - o.r),
+      test(k, c) { const o = c.circs.find(q => q.type === 'circle' && G.pointIn(q.c, c.T) && this.gaps(q, c).every(g => Math.abs(g) <= TOL)); return o ? { ok: true, ids: [o.id], n: { r: o.r, g: this.gaps(o, c) } } : { ok: false }; },
+      diag(k, c, o) {
+        if (!CIRC.has(o.type)) return null; if (o.type === 'arc') return D.msg.fullCircle;
+        if (!G.pointIn(o.c, c.T)) return D.msg.touchIn;
+        return D.msg.touch(this.gaps(o, c).map((g, i) => D.msg.touchRow(sn(i), g)));
+      },
+      ghost: (k, c) => [{ type: 'circle', c: c.C.I, r: c.C.r }]
+    },
+    // stop 4: the well is fair when its three distances to the auls differ by at most TOL
+    fair: {
+      d: (p, c) => c.T.map(q => dist(p, q)),
+      spread(p, c) { const d = this.d(p, c); return Math.max(...d) - Math.min(...d); },
+      test(k, c) { const p = c.pts.find(o => this.spread(o.p, c) <= TOL); return p ? { ok: true, ids: [p.id], labels: { [p.id]: 'O' }, n: { d: this.d(p.p, c) } } : { ok: false }; },
+      diag(k, c, o) { return o.type === 'point' ? D.msg.fairOff(this.d(o.p, c), this.spread(o.p, c)) : null; },
+      ghost: (k, c) => [{ type: 'point', p: c.C.O }]
+    },
+    // challenge bonus: one straight line through G, H and O
+    euler: {
+      test(k, c) { const P3 = [c.C.G, c.C.H, c.C.O], o = c.strs.find(x => P3.every(p => sd(p, x) <= TOL)); return o ? { ok: true, ids: [o.id], n: { hg: dist(c.C.H, c.C.G), go: dist(c.C.G, c.C.O) } } : { ok: false }; },
+      diag(k, c, o) { return STR.has(o.type) ? D.msg.eulerOff(sd(c.C.G, o), sd(c.C.H, o), sd(c.C.O, o)) : null; },
+      ghost: (k, c) => dist(c.C.O, c.C.H) < .05 ? [{ type: 'point', p: c.C.G }] : [{ type: 'line', a: c.C.O, b: c.C.H }]
     }
   };
 
@@ -222,17 +255,19 @@
   function changed(o) {
     st.ver++;
     const before = st.ev ? st.ev.cur : 0, list = tasks();
+    if (o && o.type === 'point' && st.mis && list[before] && list[before].check.k === 'balance') st.pin = o.id;   // the support pin of stop 1
     st.ev = evaluate();
     const cur = st.ev.cur;
     if (cur > before) {
       const k = cur - 1, r = st.ev.res[k];
       st.fresh = r.ids || []; st.freshT = performance.now();
       st.msg = { kind: 'ok', html: '✓ ' + list[k].ok(r.n || {}) };
+      TL.sound.play('ok');
       if (cur === list.length) finish();
     } else if (cur < before) { st.msg = { kind: 'info', html: U.reopened }; st.finished = false; }
     else if (o && cur < list.length) {
       const tk = list[cur], ch = CHECK[tk.check.k], d = ch.diag ? ch.diag(tk.check, st.ev.c, o) : null;
-      if (d) { st.msg = typeof d === 'string' ? { kind: 'bad', html: d } : { kind: d.good ? 'ok' : 'bad', html: d.t }; if (d.good) { st.fresh = [o.id]; st.freshT = performance.now(); } }
+      if (d) { st.msg = typeof d === 'string' ? { kind: 'bad', html: d } : { kind: d.good ? 'ok' : 'bad', html: d.t }; if (d.good) { st.fresh = [o.id]; st.freshT = performance.now(); } TL.sound.play(st.msg.kind === 'ok' ? 'step' : 'bad'); }
       else if (o.type !== 'mlen' && o.type !== 'mang') st.msg = { kind: 'info', html: U.notNow(tk.t) };
     }
     draw(); panel();
@@ -247,6 +282,11 @@
       st.score = score; st.newBest = typeof best !== 'number' || score > best;
       if (st.newBest) TL.store.set('buildBest', score);
       st.msg.html += '<br>' + U.chalDone(score, n, fmtTime(st.t1 - st.t0)) + (st.newBest ? ' ' + U.newBest : '');
+      TL.award('euler');                                  // the last challenge step is the Euler line
+    } else if (st.mis) {
+      st.msg.html = `<b>${U.missionDone}</b><br>` + st.msg.html;
+      TL.award('mission', st.mode);
+      if (st.hintsUsed === 0) TL.award('noHints');
     } else {
       const d = Object.assign({}, TL.store.get().buildDone || {}); d[st.mode] = true;
       TL.store.set('buildDone', d);
@@ -261,6 +301,7 @@
     const C = G.centres(st.T), pts = [...st.T];
     (st.chal ? ['G', 'I', 'H', 'O'] : [{ med: 'G', bis: 'I', alt: 'H', perp: 'O' }[st.mode]]).forEach(k => pts.push(C[k]));
     if (st.mode === 'perp' || st.chal) pts.push(V(C.O.x - C.R, C.O.y - C.R), V(C.O.x + C.R, C.O.y + C.R));
+    if (st.mis) pts.push(...st.T.map(p => add(p, mul(unit(sub(p, C.G)), 1.4))));   // room for the auls / labels
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y), pad = 1.9;
     let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
     if (x1 - x0 < 16) { const m = (x0 + x1) / 2; x0 = m - 8; x1 = m + 8; }
@@ -436,8 +477,20 @@
     const ev = st.ev || { okMap: {}, labels: {} }, pv = previews(), age = (performance.now() - st.freshT) / 1000;
     const showSnap = st.started && hover && !['eraser', 'fold'].includes(st.tool) && !(down && down.ext);
     R.board(svg, st.T, { view: st.view, objs: st.objs, ok: ev.okMap, labels: ev.labels, fresh: age < 1.2 ? st.fresh : [], freshAge: age,
-      preview: pv.pv, hl: pv.hl, hlSide: pv.hlSide, ghost: ghost(), fam: famNow(), snap: showSnap ? hover : null, tag: pv.tag, drag: !st.started && !st.chal });
+      preview: pv.pv, hl: pv.hl, hlSide: pv.hlSide, ghost: ghost(), fam: famNow(), snap: showSnap ? hover : null, tag: pv.tag, drag: !st.started && !st.chal && !st.mis,
+      terrain: st.mis ? D.missions[st.mode].terrain : null, felt: feltOpt() });
     live(pv);
+  }
+
+  // stop 1: where the felt is pinned and how far it tips (toward the side where G is)
+  function feltOpt() {
+    if (!(st.mis && st.mode === 'med')) return null;
+    const Gp = G.centres(st.T).G, ev = st.ev, list = tasks(), bi = list.findIndex(t => t.check.k === 'balance');
+    if (ev && ev.cur > bi) { const id = (ev.res[bi].ids || [])[0], p = st.objs.find(o => o.id === id); return { pin: p ? p.p : Gp, ang: 0, level: true }; }
+    const pin = st.pin != null && st.objs.find(o => o.id === st.pin);
+    if (!pin) return { pin: null, ang: 0 };
+    const d = sub(Gp, pin.p);
+    return { pin: pin.p, ang: (d.x >= 0 ? 1 : -1) * Math.min(16, G.len(d) * 9) };
   }
 
   /* ---------- live numbers ---------- */
@@ -479,7 +532,7 @@
 
   const main = $('build');
   main.innerHTML = `<section class="bhero"><div>
-    <div class="bhead"><div><h1>${U.title}</h1><p class="mute" style="margin:10px 0 0">${U.lead}</p></div><div class="chips" id="bmodes" role="group" aria-label="Construction"></div></div>
+    <div class="bhead"><div><p class="crumb" id="bcrumb" hidden></p><h1 id="btitle">${U.title}</h1><p class="mute" id="blead" style="margin:10px 0 0">${U.lead}</p></div><div class="chips" id="bmodes" role="group" aria-label="Construction"></div></div>
     <div class="bgrid">
       <div class="bbox">
         <div class="tools" role="toolbar" aria-label="${U.toolbar}">
@@ -497,6 +550,7 @@
         <div class="bmsg" id="bp-msg" aria-live="polite"></div>
         <div id="bp-hint"></div>
         <div id="bp-end"></div>
+        <div id="bp-refl"></div>
         <div id="bp-steps"></div>
         <div><h3 class="bh">${U.live}</h3><div class="rows" id="blive"></div></div>
       </aside>
@@ -506,6 +560,7 @@
   const svg = $('board');
 
   function modes() {
+    if (st.mis) { $('bmodes').innerHTML = `<a class="btn" href="index.html">${U.backMap}</a><a class="btn" href="${TL.METHODS[st.mode].page}#mission">${U.toStop}</a>`; return; }
     const d = TL.store.get().buildDone || {};
     $('bmodes').innerHTML = FAMS.map(m => `<button type="button" class="chip m-${m}" data-mode="${m}" aria-pressed="${st.mode === m}">${D.methods[m].name}${d[m] ? ' ✓' : ''}</button>`).join('') +
       `<button type="button" class="chip" data-mode="chal" aria-pressed="${st.chal}">${U.challenge}</button>`;
@@ -523,12 +578,13 @@
   function setTool(id) { if (busy) return; st.tool = id; st.pend = null; opts(); draw(); }
 
   function panel() {
-    const list = tasks(), cur = st.ev ? st.ev.cur : 0, name = st.chal ? U.challenge : D.methods[st.mode].name, best = TL.store.get().buildBest;
+    const list = tasks(), cur = st.ev ? st.ev.cur : 0, name = st.chal ? U.challenge : st.mis ? U.mission(TL.STOPS[st.mode].n) : D.methods[st.mode].name, best = TL.store.get().buildBest;
     // head
     let head = `<div class="crumb"><span>${name}</span><span>${st.started ? U.stepOf(Math.min(cur + 1, list.length), list.length) : ''}</span></div>`;
     if (st.chal) head += `<div class="bstat"><div><span>${U.time}</span><b id="btime">${st.started ? fmtTime((st.finished ? st.t1 : performance.now()) - st.t0) : '0:00'}</b></div><div><span>${U.hintsUsed}</span><b>${st.hintsUsed}</b></div><div><span>${U.score}</span><b>${st.finished ? st.score : '—'}</b></div></div>` + (typeof best === 'number' ? `<p class="small" style="margin:0">${U.best(best)}</p>` : '');
     if (!st.started) {
-      head += `<p style="margin:0">${st.chal ? U.chalIntro : U.chooseTri}</p>` + (st.chal ? `<p class="small" style="margin:0">${U.kind[G.kind(st.T).k]}</p>` : `<div class="bar0">${Object.keys(U.presets).map(k => `<button type="button" class="btn" data-pre="${k}">${U.presets[k]}</button>`).join('')}</div>`) +
+      if (st.mis) head += `<p style="margin:0">${TL.STOPS[st.mode].story}</p><p class="small" style="margin:0">${D.missions[st.mode].scale} ${U.tol}</p><div class="bar0"><button type="button" class="btn go" data-start>${U.start}</button></div>`;
+      else head += `<p style="margin:0">${st.chal ? U.chalIntro : U.chooseTri}</p>` + (st.chal ? `<p class="small" style="margin:0">${U.kind[G.kind(st.T).k]}</p>` : `<div class="bar0">${Object.keys(U.presets).map(k => `<button type="button" class="btn" data-pre="${k}">${U.presets[k]}</button>`).join('')}</div>`) +
         `<div class="bar0">${st.chal ? `<button type="button" class="btn" data-new>${U.newTri}</button>` : ''}<button type="button" class="btn go" data-start>${st.chal ? U.startChal : U.start}</button></div>`;
     }
     $('bp-head').innerHTML = head;
@@ -558,11 +614,15 @@
     // finished
     let end = '';
     if (st.finished) {
-      const why = st.chal ? D.challenge.why : D.methods[st.mode].why, i = FAMS.indexOf(st.mode), nxt = st.chal ? null : (FAMS[i + 1] || 'chal');
+      const why = st.chal ? D.challenge.why : st.mis ? D.missions[st.mode].why : D.methods[st.mode].why, i = FAMS.indexOf(st.mode), nxt = st.chal || st.mis ? null : (FAMS[i + 1] || 'chal');
       end = `<div class="bwhy"><h3>${U.why}</h3>${why}</div>${st.allFour ? `<p class="bmsg ok">${U.allFour}</p>` : ''}
-        <div class="bar0"><button type="button" class="btn" data-again>${U.again}</button>${nxt ? `<a class="btn go" href="#${nxt}">${U.next}</a>` : ''}${st.chal ? '' : `<a class="btn" href="${TL.METHODS[st.mode].page}">${U.toLesson}</a>`}</div>`;
-    } else if (st.started && !st.chal) end = `<div class="bar0"><button type="button" class="btn" data-new>${U.newTri}</button></div>`;
+        <div class="bar0"><button type="button" class="btn" data-again>${U.again}</button>${nxt ? `<a class="btn go" href="#${nxt}">${U.next}</a>` : ''}${st.chal ? '' : st.mis ? `<a class="btn go" href="index.html">${U.backMap}</a>` : `<a class="btn" href="${TL.METHODS[st.mode].page}">${U.toLesson}</a>`}</div>`;
+    } else if (st.started && !st.chal) end = `<div class="bar0"><button type="button" class="btn" data-new>${st.mis ? U.again : U.newTri}</button></div>`;
     $('bp-end').innerHTML = end;
+    // reflection after a mission: mounted once, so drawing more does not wipe what the student types
+    const rf = $('bp-refl');
+    if (st.mis && st.finished && !rf.dataset.m) { rf.dataset.m = st.mode; rf.innerHTML = `<p class="small" style="margin:0 0 8px">${U.reflectLead}</p><div></div>`; TL.reflect.mount(rf.lastChild, st.mode); }
+    if (!(st.mis && st.finished) && rf.dataset.m) { delete rf.dataset.m; rf.innerHTML = ''; }
     // steps
     $('bp-steps').innerHTML = st.started ? `<h3 class="bh">${U.steps}</h3><ol class="bsteps">${list.map((t, k) => `<li class="${k < cur ? 'done' : k === cur ? 'on' : ''}"><span>${k < cur ? '✓' : k + 1}</span>${t.t}</li>`).join('')}</ol>` : '';
     live();
@@ -573,8 +633,8 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.pre) { st.T = G.copy(G.PRESETS[b.dataset.pre]); cache = null; draw(); live(); return; }
     if (b.hasAttribute('data-start')) return start();
-    if (b.hasAttribute('data-new')) return load(st.mode);
-    if (b.hasAttribute('data-again')) return load(st.mode);
+    if (b.hasAttribute('data-new')) return load(st.key);
+    if (b.hasAttribute('data-again')) return load(st.key);
     if (b.hasAttribute('data-hint')) { const k = st.ev.cur; st.hintLv[k] = (st.hintLv[k] || 0) + 1; st.hintsUsed++; panel(); draw(); return; }
     if (b.dataset.ch != null) {
       const k = st.ev.cur, ok = +b.dataset.ch === whereIdx();
@@ -610,7 +670,7 @@
     if (busy || !svg._t || (e.button && e.button !== 0)) return;
     const p = toW(e); raw = p;
     if (!st.started) {
-      if (!st.chal) { let bi = -1, bd = 26 / svg._t.s; st.T.forEach((q, i) => { const d = dist(p, q); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) { dragV = bi; try { svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); return; } }
+      if (!st.chal && !st.mis) { let bi = -1, bd = 26 / svg._t.s; st.T.forEach((q, i) => { const d = dist(p, q); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) { dragV = bi; try { svg.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); return; } }
       start();
     }
     if (st.finished && !st.chal) { /* keep drawing freely after finishing */ }
@@ -663,14 +723,19 @@
     const tl = D.tools.find(t => t.key === k); if (tl) setTool(tl.id);
   });
 
-  function load(mode) {
+  function load(key) {
     stopBusy(); clearInterval(timer);
-    st = fresh(mode); hover = null; down = null; dragV = -1; cache = null;
-    main.className = 'page' + (st.chal ? '' : ' m-' + mode);
+    st = fresh(key); hover = null; down = null; dragV = -1; cache = null;
+    main.className = 'page' + (st.chal ? '' : ' m-' + st.mode);
+    const stop = st.mis && TL.STOPS[st.mode];
+    $('btitle').textContent = stop ? stop.title : U.title;
+    $('blead').innerHTML = stop ? stop.mission : U.lead;
+    $('bcrumb').hidden = !stop; $('bcrumb').textContent = stop ? U.mission(stop.n) + ' · ' + TL.METHODS[st.mode].name : '';
+    const top = document.querySelector('.ptitle'); if (top) top.textContent = stop ? stop.title : 'Build it';
     modes(); opts(); panel(); draw();
   }
-  const fromHash = () => { const h = location.hash.slice(1); return FAMS.includes(h) || h === 'chal' ? h : 'med'; };
-  window.addEventListener('hashchange', () => { const m = fromHash(); if (!st || m !== st.mode) load(m); });
+  const fromHash = () => { const h = location.hash.slice(1); return FAMS.includes(h) || h === 'chal' || (h.startsWith('mis-') && FAMS.includes(h.slice(4))) ? h : 'med'; };
+  window.addEventListener('hashchange', () => { const m = fromHash(); if (!st || m !== st.key) load(m); });
   new ResizeObserver(() => draw()).observe(svg);
   load(fromHash());
 })();

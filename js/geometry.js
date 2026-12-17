@@ -69,7 +69,12 @@ window.TL = window.TL || {};
     right: [V(4, 10.5), V(14, 10.5), V(4, 3)],
     obtuse: [V(3, 10), V(17, 10), V(6, 6.5)],      // H stays on screen
     obtuse2: [V(4, 5.5), V(16, 5.5), V(8, 2.6)],   // O stays on screen
-    equi: [V(5.5, 10.4), V(14.5, 10.4), V(10, 2.606)]
+    equi: [V(5.5, 10.4), V(14.5, 10.4), V(10, 2.606)],
+    // mission triangles (Build it board, 20 x 12.6 world)
+    felt: [V(4, 10.6), V(16, 9.6), V(8.5, 2.2)],     // stop 1: the felt piece
+    roads: [V(3.5, 10.2), V(16.5, 10.8), V(11, 2.4)], // stop 2: three roads
+    peak: [V(2.5, 10.5), V(17.5, 10.5), V(7, 5.5)],   // stop 3: obtuse at the peak C, H above the peak
+    auls: [V(3.5, 9.8), V(16, 10.4), V(8, 2.4)]       // stop 4: three villages
   };
   const SMALL = {
     a: [V(1.4, 7), V(10.6, 6.6), V(4.6, 1.1)],

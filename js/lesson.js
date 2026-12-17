@@ -9,11 +9,15 @@
   const cm = n => n.toFixed(2), deg = n => n.toFixed(1) + '°';
 
   main.className = 'lesson m-' + m;
-  const PARTS = [['learn', 'Learn', 'l'], ['try', 'Try', 't'], ['remember', 'Remember', 'r'], ['check', 'Check', 'c']];
+  // the four lesson parts count for progress (lp[m]); the Mission tab is the expedition challenge (missions[m])
+  const PARTS = [['learn', 'Learn', 'l'], ['try', 'Try', 't'], ['remember', 'Remember', 'r'], ['check', 'Check', 'c'], ['mission', 'Mission', null]];
+  const STOP = TL.STOPS[m], route = TL.route(TL.store.get()), locked = !route.open[idx];
   main.innerHTML = `
   <div class="lhead">
     <div><p class="crumb">Lesson ${idx + 1} of 4</p><h1>${M.name}</h1></div>
     <p class="lead">${L.intro}</p>
+    <div class="lstory"><p class="ls-k">Stop ${STOP.n} · ${STOP.title}</p><p>${STOP.story}</p></div>
+    ${locked ? `<p class="lockmsg">${TL.orn.lock(16)} This stop is still locked on the route: finish stop ${idx} first. You can look around anyway.</p>` : ''}
   </div>
   <div class="subtabs" role="tablist" aria-label="Parts of the lesson">${PARTS.map(([id, name]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="p-${id}" aria-selected="false" tabindex="-1">${name}<span class="pd" aria-hidden="true"></span></button>`).join('')}</div>
   <section class="stage" id="p-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
@@ -50,8 +54,20 @@
     <div class="next"><p class="lead" style="margin:0">Three quick questions. Pick an answer to see why.</p><b id="cscore">0 / ${L.check.length}</b></div>
     <div class="qgrid" id="cbox"></div>
   </section>
+  <section class="lpanel" id="p-mission" role="tabpanel" aria-labelledby="tab-mission" hidden>
+    <div class="mgrid2">
+      <div class="mcard orn-c">
+        <p class="crumb">Mission · stop ${STOP.n}</p><h2>${STOP.title}</h2>
+        <p>${STOP.story}</p>
+        <p><b>Your challenge:</b> ${STOP.mission}</p>
+        <div class="bar0"><a class="btn go" href="build.html#mis-${m}">Start the mission on the board →</a></div>
+      </div>
+      <div class="mbadge" id="mbadge"></div>
+    </div>
+    <div id="mrefl"></div>
+  </section>
   <nav class="lnext" aria-label="More lessons">
-    ${prev ? `<a class="btn" href="${prev.page}">← ${prev.name}</a>` : '<a class="btn" href="index.html">← Home</a>'}
+    ${prev ? `<a class="btn" href="${prev.page}">← ${prev.name}</a>` : '<a class="btn" href="index.html">← Expedition map</a>'}
     <a class="btn" href="build.html#${m}">Build it yourself →</a>
     ${next ? `<a class="btn go" href="${next.page}">Next: ${next.name} →</a>` : '<a class="btn go" href="city-map.html">Next: City map →</a>'}
   </nav>`;
@@ -64,7 +80,16 @@
     if (TL.refreshNav) TL.refreshNav();
     markParts();
   }
-  function markParts() { const o = (TL.store.get().lp || {})[m] || {}; PARTS.forEach(([id, , k]) => { document.getElementById('tab-' + id).classList.toggle('done', (o[k] || 0) >= 1); }); }
+  function markParts() { const d = TL.store.get(), o = (d.lp || {})[m] || {}; PARTS.forEach(([id, , k]) => { document.getElementById('tab-' + id).classList.toggle('done', k ? (o[k] || 0) >= 1 : !!(d.missions || {})[m]); }); }
+
+  /* ---------- mission tab: badge, status, reflection (after the mission) ---------- */
+  function missionPanel() {
+    const d = TL.store.get(), done = !!(d.missions || {})[m], b = TL.BADGES.find(x => x.id === m), r = (d.refl || {})[m];
+    document.getElementById('mbadge').innerHTML = `${TL.orn.medal(m, done, 88)}<b>${b.name}</b><span class="small">${done ? 'Badge earned ✓' : b.how}</span>`;
+    const box = document.getElementById('mrefl');
+    if (done) { if (!box.dataset.on) { box.dataset.on = 1; TL.reflect.mount(box, m); } }
+    else box.innerHTML = `<p class="small">${TL.orn.lock(14)} Finish the mission on the board, then write your reflection here${r ? ' (you already saved one)' : ''}.</p>`;
+  }
 
   /* ---------- sub-tabs (URL hash keeps the open one) ---------- */
   let part = 'learn';
@@ -75,6 +100,7 @@
     if (focus) document.getElementById('tab-' + id).focus();
     if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
     if (id === 'remember') slideState();
+    if (id === 'mission') missionPanel();
   }
   const tabs = main.querySelector('.subtabs');
   tabs.addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) show(b.id.slice(4)); });
