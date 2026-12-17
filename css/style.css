@@ -189,6 +189,19 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:ro
 .rv.bad{border-color:var(--bad)}
 @media(max-width:760px){.tstart,.res{grid-template-columns:minmax(0,1fr)}.tp{grid-template-columns:8em minmax(0,1fr) 3em}}
 body[data-page=test] main{min-height:calc(100svh - 160px)}
+.camp,.jpage,.rend{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:clamp(24px,4vw,40px)}
+.camp .lockmsg{margin-top:var(--s2)}.camp .lockmsg a{color:var(--alt)}
+.tfire{display:flex;justify-content:center}.tfire svg{display:block;max-width:100%;height:auto}
+.tround{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:end;margin-bottom:var(--s2)}
+.tround .crumb{justify-content:flex-start;margin:0 0 6px}
+.rend{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s2)}.rend p{margin:0}
+.jpage .res{align-items:center}
+.badges.brow{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:640px){.badges.brow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:no-preference){
+ .fire .fl1,.fire .fl2,.fire .fl3,.fire .fl4{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite alternate}
+ .fire .fl2{animation-duration:1.9s}.fire .fl3{animation-duration:1.3s}.fire .fl4{animation-duration:1.1s}
+ @keyframes flick{0%{transform:scale(1,1)}50%{transform:scale(.94,1.06)}100%{transform:scale(1.04,.95) skewX(3deg)}}}
 
 /* ---------- account ---------- */
 .perks{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:16px}
