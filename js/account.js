@@ -71,6 +71,7 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(play, 4200);
   }
   if (page === 'login') {
+    const lg = document.getElementById('lglogo'); if (lg) lg.innerHTML = TL.orn.shanyrak(44, { ink: 'var(--ink)' });
     art();
     if (!A.ready) {
       box.innerHTML = `<div class="aform"><h2>Accounts are off in this copy</h2><p class="mute">This copy of the site has no account settings, so you do not need to sign in. Your progress is saved in this browser.</p><a class="btn go" href="${safeNext()}">Open the site →</a></div>`;

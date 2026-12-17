@@ -15,7 +15,7 @@ for (const k of ['SITE_TITLE', 'AUTHOR_NAME', 'CLASS_NAME', 'SCHOOL_NAME', 'TEAC
 env.SUPABASE_URL = env.SUPABASE_URL || pe.NEXT_PUBLIC_SUPABASE_URL || '';
 env.SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY || pe.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const cfg = {
-  siteTitle: env.SITE_TITLE || 'Triangle Centres Lab',
+  siteTitle: env.SITE_TITLE || 'Steppe Expedition',
   authorName: env.AUTHOR_NAME || '',
   className: env.CLASS_NAME || '',
   schoolName: env.SCHOOL_NAME || '',

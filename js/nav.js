@@ -12,9 +12,10 @@
   const page = document.body.dataset.page;
   if (page === 'login') return;
 
-  const esc = TL.render.esc;
+  const esc = TL.render.esc, TITLE = CFG.siteTitle || 'Steppe Expedition';
   const ICON = {
-    home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+    home: '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4 13.4 13.4 8.4 15.6 10.6 10.6z"/>',
+    fire: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.6 2 3 0-3 0-5.5.5-8z"/><path d="M5 21h14"/>',
     build: '<circle cx="12" cy="4.5" r="1.8"/><path d="M11 6.2 6 21M13 6.2 18 21M8.2 14.5h7.6"/>',
     map: '<path d="M12 21s-6-6.1-6-11a6 6 0 0 1 12 0c0 4.9-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
     test: '<path d="M5 12.5 10 17 19 7"/>',
@@ -24,15 +25,16 @@
     out: '<path d="M14 5h4v14h-4M10 8l-4 4 4 4M6 12h9"/>'
   };
   const icon = k => `<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  // the sidebar is the expedition "Route": four stops, then the Final Camp (the test)
   const GROUPS = [
-    { id: null, items: [{ id: 'home', href: 'index.html', name: 'Home', icon: 'home' }] },
-    { id: 'Learn', items: [
-      { id: 'med', href: 'medians.html', name: 'Medians', m: 'med' },
-      { id: 'bis', href: 'angle-bisectors.html', name: 'Angle bisectors', m: 'bis' },
-      { id: 'alt', href: 'altitudes.html', name: 'Altitudes', m: 'alt' },
-      { id: 'perp', href: 'perpendicular-bisectors.html', name: 'Perpendicular bisectors', m: 'perp' }] },
-    { id: 'Practise', items: [{ id: 'build', href: 'build.html', name: 'Build it', icon: 'build' }, { id: 'map', href: 'city-map.html', name: 'City map', icon: 'map' }] },
-    { id: 'Check', items: [{ id: 'test', href: 'test.html', name: 'Test', icon: 'test' }] }
+    { id: null, items: [{ id: 'home', href: 'index.html', name: 'Expedition map', icon: 'home' }] },
+    { id: 'Route', items: [
+      { id: 'med', href: 'medians.html', name: 'Medians', m: 'med', n: 1 },
+      { id: 'bis', href: 'angle-bisectors.html', name: 'Angle bisectors', m: 'bis', n: 2 },
+      { id: 'alt', href: 'altitudes.html', name: 'Altitudes', m: 'alt', n: 3 },
+      { id: 'perp', href: 'perpendicular-bisectors.html', name: 'Perpendicular bisectors', m: 'perp', n: 4 },
+      { id: 'test', href: 'test.html', name: 'Final Camp', icon: 'fire' }] },
+    { id: 'Practise', items: [{ id: 'build', href: 'build.html', name: 'Build it', icon: 'build' }, { id: 'map', href: 'city-map.html', name: 'City map', icon: 'map' }] }
   ];
   const TABS = GROUPS.flatMap(g => g.items).concat([{ id: 'account', href: 'account.html', name: 'Profile' }]);
   TL.TABS = TABS;
@@ -46,7 +48,7 @@
   head.className = 'top';
   head.innerHTML = `<a class="skip" href="#${main ? main.id : ''}">Skip to content</a>
     <button type="button" class="ibtn menu-btn" aria-controls="side" aria-expanded="false" aria-label="Open the menu">${icon('menu')}</button>
-    <a class="logo" href="index.html" aria-label="${esc(CFG.siteTitle || 'Triangle Centres Lab')}: home"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path d="M3 21 23 21 9 3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="3" fill="var(--med)"/></svg><span class="lt">${esc(CFG.siteTitle || 'Triangle Centres Lab')}</span></a>
+    <a class="logo" href="index.html" aria-label="${esc(TITLE)}: expedition map">${TL.orn.shanyrak(36)}<span class="lt"><b>${esc(TITLE)}</b><span>Triangle centres</span></span></a>
     <span class="ptitle"${cur.m ? ` style="--c:var(--${cur.m})"` : ''}>${esc(cur.name)}</span>
     <span class="offpill" data-acc-off hidden>Accounts are off in this copy</span>
     <div class="accm">
@@ -63,8 +65,9 @@
   const d0 = TL.store.get();
   const side = document.createElement('nav');
   side.className = 'side'; side.id = 'side'; side.setAttribute('aria-label', 'Sections');
-  const item = t => `<a class="sl${t.m ? ' m-' + t.m : ''}" href="${t.href}" title="${t.name}"${t.id === page ? ' aria-current="page"' : ''}>${t.m ? '<span class="dot" aria-hidden="true"></span>' : icon(t.icon)}<span class="sn">${t.name}</span>${isDone(t, d0) ? '<span class="ok" aria-label="done">✓</span>' : ''}${t.m ? `<span class="pl" aria-hidden="true"><i style="width:${barW(t, d0)}%"></i></span>` : ''}</a>`;
+  const item = t => `<a class="sl${t.m ? ' m-' + t.m : ''}" href="${t.href}" title="${t.name}"${t.id === page ? ' aria-current="page"' : ''}>${t.m ? `<span class="dot" aria-hidden="true">${t.n}</span>` : icon(t.icon)}<span class="sn">${t.name}</span>${isDone(t, d0) ? '<span class="ok" aria-label="done">✓</span>' : ''}${t.m ? `<span class="pl" aria-hidden="true"><i style="width:${barW(t, d0)}%"></i></span>` : ''}</a>`;
   side.innerHTML = '<div class="sbody">' + GROUPS.map((g, i) => `<div class="sg"${g.id ? ` role="group" aria-labelledby="sg${i}"` : ''}>${g.id ? `<p class="sgh" id="sg${i}">${g.id}</p>` : ''}${g.items.map(item).join('')}</div>`).join('') + '</div>' +
+    '<div class="side-orn orn-band" aria-hidden="true"></div>' +
     `<button type="button" class="sl collapse" aria-expanded="true">${icon('side')}<span class="sn">Collapse</span></button>`;
   head.after(side);
   const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.hidden = true; side.after(scrim);
@@ -110,7 +113,7 @@
   const foot = document.createElement('footer');
   foot.className = 'foot';
   const who = [CFG.authorName, CFG.className, CFG.schoolName].filter(Boolean).map(esc).join(' · ');
-  foot.innerHTML = `<p><b>${esc(CFG.siteTitle || 'Triangle Centres Lab')}</b>${who ? ' · ' + who : ''}</p><p>MYP Mathematics · Geometry summative · Criteria C and D</p>`;
+  foot.innerHTML = `<p><b>${esc(TITLE)}</b> · triangle centres across the steppe${who ? ' · ' + who : ''}</p><p>MYP Mathematics · Geometry summative · Criteria C and D</p>`;
   document.body.append(foot);
 
   // pages call this after saving progress, so the ✓ marks and progress lines update without a reload
