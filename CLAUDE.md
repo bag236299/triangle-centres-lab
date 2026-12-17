@@ -42,8 +42,14 @@ Theme: "Steppe Expedition", a route across the Kazakh steppe where each centre s
   `js/guard.js` removes the class when a session exists, else `location.replace('login.html?next=<page>')` (backup in sessionStorage 'tl-next', because clean-URL hosts drop the query).
   No Supabase keys (`!TL.auth.ready`) → never lock; show `[data-acc-off]` "Accounts are off in this copy".
 - `next` must match `^[a-z0-9-]+\.html(#[\w-]*)?$` (our own pages only, never login.html, never an outside URL). See `safeNext` in account.js.
-- `TL.auth`: ready, user, checked (session check answered), lastEvent, onChange(fn), name(), signIn, signUp, signOut, reset, updatePassword.
-  Elements updated by auth.js: `[data-acc-initial]`, `[data-acc-name]`, `[data-acc-mail]`, `[data-signout]`.
+- `TL.auth`: ready, user, checked (session check answered), lastEvent, onChange(fn), name(), klass(), cleanNick, nickOk, nickToEmail, nickFits,
+  signUp(nick, password, klass), signIn(nick, password), signOut, updatePassword, updateClass.
+  Elements updated by auth.js: `[data-acc-initial]`, `[data-acc-name]`, `[data-acc-mail]` (shows the class, never an email), `[data-signout]`.
+- Accounts use a NICKNAME + password, no email. `nickToEmail`: NFC, trim, collapse spaces, lowercase → UTF-8 bytes → hex →
+  `"u" + hex + "@players.triangle-lab.app"` (local part must stay ≤ 64 chars: `nickFits`). Typed value with "@" = an old real-email account.
+  Nickname rule: `/^\p{L}[\p{L}\p{N} _-]{2,14}$/u` (3–15 chars, starts with a letter). Password ≥ 6.
+  Metadata: `{ nick, class }` (old accounts may have `name`). Show `nick || name || "Student"`; NEVER show the internal email.
+- No "forgot password" emails: the owner resets passwords in Supabase → Authentication → Users. Supabase "Confirm email" must be OFF.
 - The shell (top bar, avatar menu, sidebar, scrim, footer) is built by nav.js; pages only contain `<main>`. Sidebar groups live in `GROUPS` in nav.js.
   Collapse state: localStorage 'triangle-lab-sidebar' → `html[data-side="mini|full"]`; drawer ≤760 px.
   Locked stops get a padlock in the sidebar (`TL.route(d).open`); pages stay reachable (soft lock).

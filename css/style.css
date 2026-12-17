@@ -209,11 +209,17 @@ body[data-page=test] main{min-height:calc(100svh - 160px)}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:8px;padding:4px;border:1.5px solid var(--edge)}
 .seg button{min-height:42px;border:0;border-radius:6px;background:none;font-weight:700}
 .seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-#f{display:flex;flex-direction:column;gap:6px}
-#f label{font-weight:700;font-size:14px;margin-top:6px}
-#f input,.field{font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink)}
-#f input:focus{outline:3px solid var(--alt);outline-offset:1px}
-#f .btn{margin-top:12px;justify-content:center}
+#f,.pform{display:flex;flex-direction:column;gap:6px}
+#f label,.pform label{font-weight:700;font-size:14px;margin-top:6px}
+#f input,.pform input,.field{font:inherit;font-size:16px;min-height:46px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);min-width:0}
+#f input:focus,.pform input:focus{outline:3px solid var(--alt);outline-offset:1px}
+#f .btn,.pform .btn{margin-top:12px;justify-content:center}
+/* password box with a show / hide (eye) button */
+.pwrap{position:relative;display:flex}
+.pwrap input{flex:1;padding-right:54px}
+.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:40px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--mute)}
+.eye:hover,.eye[aria-pressed=true]{color:var(--ink)}
+.eye:focus-visible{outline:3px solid var(--alt);outline-offset:0}
 .linkb{background:none;border:0;color:var(--alt);font-weight:700;padding:8px 0;text-align:left}
 .amsg{margin:0;font-size:15px;border-radius:8px;padding:10px 12px;background:color-mix(in srgb,var(--good) 14%,var(--card))}
 .amsg.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card))}
